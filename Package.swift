@@ -2,17 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "Snowhush",
+    name: "Laylakqor",
     platforms: [.macOS(.v14)],
-    dependencies: [
-        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0"),
-    ],
     targets: [
-        .executableTarget(
-            name: "Snowhush",
-            dependencies: [.product(name: "Sparkle", package: "Sparkle")],
-            path: "Sources/Snowhush",
-            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
-        ),
+        .executableTarget(name: "Laylakqor", path: "Sources/Laylakqor"),
+        .testTarget(name: "LaylakqorTests", dependencies: ["Laylakqor"], path: "Tests/LaylakqorTests"),
     ]
 )

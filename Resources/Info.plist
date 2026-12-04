@@ -5,23 +5,29 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Snowhush</string>
+	<string>Laylakqor</string>
 	<key>CFBundleExecutable</key>
-	<string>Snowhush</string>
+	<string>Laylakqor</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.mbezruchko.Snowhush</string>
+	<string>io.github.abbos29.Laylakqor</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ru</string>
+		<string>uz</string>
+	</array>
 	<key>CFBundleName</key>
-	<string>Snowhush</string>
+	<string>Laylakqor</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.6.1</string>
+	<string>1.0.0</string>
 	<key>CFBundleVersion</key>
-	<string>26</string>
+	<string>1</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.lifestyle</string>
 	<key>LSMinimumSystemVersion</key>
@@ -31,12 +37,6 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>© 2026 Mykhailo Bezruchko</string>
-	<key>SUEnableAutomaticChecks</key>
-	<true/>
-	<key>SUFeedURL</key>
-	<string>https://github.com/mbezruchko/Snowhush/releases/latest/download/appcast.xml</string>
-	<key>SUPublicEDKey</key>
-	<string>/KbuA1HrrJLBf08pYzI8VbEPqYsbLAwDSLEF9bWlBqY=</string>
+	<string>© 2026 Mykhailo Bezruchko, Abbos29. MIT License</string>
 </dict>
 </plist>
