@@ -28,4 +28,12 @@ final class FocusTests: XCTestCase {
         XCTAssertFalse(focus.isOver(at: start + 1499))
         XCTAssertTrue(focus.isOver(at: start + 1500))
     }
+
+    func testGoesOnWhenTheClockIsSetBack() {
+        var focus = focus
+        focus.follow(start + 600)
+        focus.follow(start - 6600)
+        XCTAssertEqual(focus.progress(at: start - 6600), 0.4)
+        XCTAssertEqual(focus.minutesLeft(at: start - 6540), 14)
+    }
 }

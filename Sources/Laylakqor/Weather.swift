@@ -63,9 +63,10 @@ struct WeatherReport: Equatable {
 }
 
 extension Snowfall {
-    /// The snowfall to show: as outside while that is known, else the chosen one.
-    static func shown(chosen: Snowfall, report: WeatherReport?, now: Date) -> Snowfall {
-        guard let report, report.isFresh(at: now) else { return chosen }
-        return report.snowfall
+    /// The snowfall while a city's weather is followed: as outside, and until the first answer comes, as last known.
+    /// The chosen one only fills in when the weather can't be had.
+    static func shown(chosen: Snowfall, report: WeatherReport?, failed: Bool, now: Date) -> Snowfall {
+        if let report, report.isFresh(at: now) || !failed { return report.snowfall }
+        return failed ? chosen : .off
     }
 }

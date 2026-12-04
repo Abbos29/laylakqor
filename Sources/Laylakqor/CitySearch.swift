@@ -20,6 +20,19 @@ enum CitySearch {
         }
     }
 
+    /// Without a menu bar of its own the app would leave ⌘V and the like in the field unanswered.
+    private static func enableEditing() {
+        guard NSApp.mainMenu == nil else { return }
+        let edit = NSMenu()
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Edit", action: nil, keyEquivalent: "").submenu = edit
+        NSApp.mainMenu = menu
+    }
+
     private static func ask(_ question: String, accept: String, with view: NSView) -> Bool {
         let alert = NSAlert()
         alert.messageText = question
@@ -27,6 +40,7 @@ enum CitySearch {
         alert.addButton(withTitle: tr("weather.cancel"))
         alert.accessoryView = view
         alert.window.initialFirstResponder = view
+        enableEditing()
         NSApp.activate()
         return alert.runModal() == .alertFirstButtonReturn
     }

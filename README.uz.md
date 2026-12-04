@@ -29,7 +29,7 @@ Qor butun ekran boʻylab yogʻadi, oynalar ustiga toʻplanadi va ularni surganin
 2. Laylakqor ilovasini oching. macOS ilovani tekshira olmasligini aytadi, chunki u Apple’ning pullik dasturchi hisobi bilan imzolanmagan. **Done** tugmasini bosing.
 3. **System Settings → Privacy & Security** boʻlimini oching, pastga tushing va **Open Anyway** tugmasini bosing.
 
-Buni faqat bir marta qilish kerak. Istamasangiz, ilovani oʻzingiz yigʻib oling.
+Buni yuklab olingan har bir versiya uchun bir marta qilish kerak. Istamasangiz, ilovani oʻzingiz yigʻib oling.
 
 ## Yigʻish
 

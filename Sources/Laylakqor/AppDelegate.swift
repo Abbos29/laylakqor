@@ -24,10 +24,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let countdown = Countdown()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        if AppMover.moveIfNeeded() {
-            NSApp.terminate(nil)
-            return
-        }
         Preferences.registerDefaults()
         guard let device = MTLCreateSystemDefaultDevice() else {
             NSApp.terminate(nil)
@@ -115,7 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// As outside while the weather in the chosen city is followed, else as chosen.
     var shownSnowfall: Snowfall {
-        mode == .snow ? .shown(chosen: Preferences.snowfall, report: weather.report, now: Date()) : Preferences.snowfall
+        mode == .snow ? weather.snowfall(chosen: Preferences.snowfall, now: Date()) : Preferences.snowfall
     }
 
     private func refreshSnowfall() {
@@ -210,7 +206,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         advanceFocus()
     }
 
+    /// The drift goes with the session, stopped early or not.
     func stopFocus() {
+        blowAway()
         focusTimer?.invalidate()
         focusTimer = nil
         focus = nil
@@ -219,11 +217,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func advanceFocus() {
-        guard let focus else { return }
         let now = Date()
+        focus?.follow(now)
+        guard let focus else { return }
         guard !focus.isOver(at: now) else {
             stopFocus()
-            blowAway()
             let sound = NSSound(named: "Glass")
             sound?.volume = 0.4
             sound?.play()
@@ -293,7 +291,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observe(distributed, Notification.Name("com.apple.screenIsUnlocked")) { $0.screenLocked = false }
         observe(.default, NSWindow.didChangeOcclusionStateNotification) { _ in }
         observe(.default, NSApplication.didChangeScreenParametersNotification) { $0.syncScreens() }
-        observe(workspace, NSWorkspace.activeSpaceDidChangeNotification) { $0.screens.forEach { $0.spaceChanged() } }
+        observe(workspace, NSWorkspace.activeSpaceDidChangeNotification) {
+            $0.screens.forEach { $0.spaceChanged() }
+            $0.garlands.values.forEach { $0.window.holdInPlace() }
+        }
         observe(workspace, NSWorkspace.didActivateApplicationNotification) { $0.screens.forEach { $0.watchWindows() } }
     }
 
