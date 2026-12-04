@@ -2563,7 +2563,7 @@ final class SnowSimulation {
         guard let focus, gust == nil else { return }
         for i in 0..<ground.count {
             let missing = ground.capacity[i] * focus - ground.heights[i]
-            ground.set(i, ground.heights[i] + (missing > 0 ? min(missing, focusGrowth * dt) : missing * (1 - exp(-dt / 6))))
+            ground.set(i, ground.heights[i] + (missing > 0 ? min(missing, focusGrowth * dt) : missing * (1 - exp(-dt / 2))))
         }
     }
 
