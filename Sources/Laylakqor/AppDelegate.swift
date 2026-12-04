@@ -10,7 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var focus: Focus?
     let weather = WeatherStation()
     let snowfallSlider = SnowfallSlider()
-    private var statusItem: NSStatusItem!
+    private(set) var statusItem: NSStatusItem!
     private var observers: [NSObjectProtocol] = []
     private var screensAsleep = false
     private var screenLocked = false
@@ -201,9 +201,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Focus
 
-    func startFocus() {
+    func startFocus(at start: Date = Date()) {
         blowAway()
-        focus = Focus(start: Date())
+        focus = Focus(start: start)
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.advanceFocus() }
         RunLoop.main.add(timer, forMode: .common)
         focusTimer = timer

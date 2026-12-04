@@ -26,11 +26,13 @@ enum Language: String, CaseIterable {
 
     static var current: Language { resolve(choice: Preferences.language, preferred: Locale.preferredLanguages) }
 
+    /// Where the translations are: the app itself, except in tests.
+    static var bundle = Bundle.main
     private static var loaded: [Language: [String: String]] = [:]
 
     fileprivate var texts: [String: String] {
         if let texts = Self.loaded[self] { return texts }
-        let file = Bundle.main.url(forResource: "Localizable", withExtension: "strings", subdirectory: nil, localization: rawValue)
+        let file = Self.bundle.url(forResource: "Localizable", withExtension: "strings", subdirectory: nil, localization: rawValue)
         let texts = file.flatMap { NSDictionary(contentsOf: $0) as? [String: String] } ?? [:]
         Self.loaded[self] = texts
         return texts

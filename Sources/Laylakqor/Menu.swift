@@ -28,7 +28,7 @@ extension AppDelegate: NSMenuDelegate {
         menu.addItem(.sectionHeader(title: tr("intensity")))
         snowfallSlider.snowfall = shownSnowfall
         snowfallSlider.changed = { [unowned self] in choose($0) }
-        let slider = NSMenuItem()
+        let slider = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         slider.view = snowfallSlider
         menu.addItem(slider)
         menu.addItem(.separator())
