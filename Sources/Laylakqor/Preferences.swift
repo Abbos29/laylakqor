@@ -5,11 +5,11 @@ enum Snowfall: Int, CaseIterable {
 
     var title: String {
         switch self {
-        case .off: "Off"
-        case .light: "Light"
-        case .steady: "Steady"
-        case .heavy: "Heavy"
-        case .variable: "Variable"
+        case .off: tr("snowfall.off")
+        case .light: tr("snowfall.light")
+        case .steady: tr("snowfall.steady")
+        case .heavy: tr("snowfall.heavy")
+        case .variable: tr("snowfall.variable")
         }
     }
 
@@ -35,6 +35,7 @@ enum Preferences {
     private static let showInScreenshotsKey = "showInScreenshots"
     private static let halloweenKey = "halloween"
     private static let autumnKey = "autumn"
+    private static let languageKey = "language"
 
     static func registerDefaults() {
         let calm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -83,6 +84,12 @@ enum Preferences {
     static var showInScreenshots: Bool {
         get { defaults.bool(forKey: showInScreenshotsKey) }
         set { defaults.set(newValue, forKey: showInScreenshotsKey) }
+    }
+
+    /// The language chosen in the menu; nil follows the system.
+    static var language: String? {
+        get { defaults.string(forKey: languageKey) }
+        set { defaults.set(newValue, forKey: languageKey) }
     }
 
     static var halloween: Bool {
