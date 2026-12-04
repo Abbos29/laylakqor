@@ -52,7 +52,11 @@ final class Countdown {
         }
         let system = NSFont.systemFont(ofSize: height, weight: .heavy)
         let font = system.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: height) } ?? system
-        let text = NSAttributedString(string: string, attributes: [.font: font, .foregroundColor: NSColor.white])
+        let night = NSColor(srgbRed: 0.05, green: 0.12, blue: 0.35, alpha: 1)
+        // Outlined, to be readable over anything, white windows included.
+        let text = NSAttributedString(string: string, attributes: [
+            .font: font, .foregroundColor: NSColor.white, .strokeColor: night, .strokeWidth: -2.5,
+        ])
         let bounds = text.size()
 
         let layer = CATextLayer()
@@ -61,8 +65,7 @@ final class Countdown {
         layer.contentsScale = 2
         layer.bounds = CGRect(x: 0, y: 0, width: ceil(bounds.width) + 40, height: ceil(bounds.height))
         layer.position = CGPoint(x: size.width / 2, y: size.height / 2)
-        // Readable over anything, white windows included.
-        layer.shadowColor = NSColor(srgbRed: 0.05, green: 0.12, blue: 0.35, alpha: 1).cgColor
+        layer.shadowColor = night.cgColor
         layer.shadowOpacity = 0.9
         layer.shadowRadius = height * 0.09
         layer.shadowOffset = .zero
