@@ -100,8 +100,8 @@ extension AppDelegate: NSMenuDelegate {
         items.append(.separator())
         if let place, place.key == nil { items.append(ActionItem(place.title, on: true) {}) }
         items.append(ActionItem(tr("weather.other")) { [unowned self] in
-            // Once the menu is gone.
-            DispatchQueue.main.async { CitySearch.run { self.follow($0) } }
+            // Once the menu is gone, and not from the main queue: a dialog opened there would stop the snow.
+            RunLoop.main.perform { CitySearch.run { self.follow($0) } }
         })
         return items
     }
@@ -110,7 +110,7 @@ extension AppDelegate: NSMenuDelegate {
     private func weatherLine(now: Date) -> String? {
         guard let place = weather.place else { return nil }
         guard let report = weather.report, report.isFresh(at: now) else {
-            return tr(weather.isLoading ? "weather.loading" : "weather.nodata", place.title)
+            return tr(weather.failures == 0 ? "weather.loading" : "weather.nodata", place.title)
         }
         let snow = switch report.snowfall {
         case .off: tr("weather.snow.off")
@@ -151,6 +151,8 @@ extension AppDelegate: NSMenuDelegate {
                 .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .link: URL(string: link)!, .paragraphStyle: style,
             ]))
         }
+        let license = (credits.string as NSString).range(of: "CC BY 4.0")
+        if license.location != NSNotFound { credits.addAttribute(.link, value: URL(string: "https://creativecommons.org/licenses/by/4.0/")!, range: license) }
         NSApp.activate()
         NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
     }

@@ -29,7 +29,7 @@ Snow falls across the screen, settles on your windows and slips off when you dra
 2. Open Laylakqor. macOS says it can’t check the app, because it isn’t signed with a paid Apple developer account. Click **Done**.
 3. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 
-This is needed only once. If you’d rather not, build the app yourself.
+This is needed once for each version you download. If you’d rather not, build the app yourself.
 
 ## Building
 

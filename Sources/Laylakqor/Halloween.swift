@@ -7,7 +7,7 @@ enum Halloween {
     /// Lets it be previewed on any day: defaults write io.github.abbos29.Laylakqor previewHalloween -bool true
     static func isSeason(at date: Date = Date()) -> Bool {
         if UserDefaults.standard.bool(forKey: "previewHalloween") { return true }
-        let parts = Calendar.current.dateComponents([.month, .day, .hour], from: date)
+        let parts = Calendar.seasons.dateComponents([.month, .day, .hour], from: date)
         return parts.month == 10 && (parts.day ?? 0) >= 30 || parts.month == 11 && parts.day == 1 && (parts.hour ?? 0) < 6
     }
 

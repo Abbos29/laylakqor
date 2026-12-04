@@ -15,10 +15,27 @@ final class WeatherTests: XCTestCase {
         for code in [0, 3, 45, 61, 95] { XCTAssertEqual(report(code: code).snowfall, .off) }
     }
 
-    func testAReportHoldsForAnHour() {
-        XCTAssertEqual(Snowfall.shown(chosen: .heavy, report: report(code: 71, minutesAgo: 59), now: now), .light)
-        XCTAssertEqual(Snowfall.shown(chosen: .heavy, report: report(code: 71, minutesAgo: 61), now: now), .heavy)
-        XCTAssertEqual(Snowfall.shown(chosen: .heavy, report: nil, now: now), .heavy)
+    private func shown(_ report: WeatherReport?, failed: Bool) -> Snowfall {
+        .shown(chosen: .heavy, report: report, failed: failed, now: now)
+    }
+
+    func testWithoutAnAnswerAReportHoldsForAnHour() {
+        XCTAssertEqual(shown(report(code: 71, minutesAgo: 59), failed: true), .light)
+        XCTAssertEqual(shown(report(code: 71, minutesAgo: 61), failed: true), .heavy)
+        XCTAssertEqual(shown(nil, failed: true), .heavy)
+    }
+
+    /// At launch and after a night's sleep no snow of its own falls before the answer comes.
+    func testWaitsForTheFirstAnswerWithTheLastKnownWeather() {
+        XCTAssertEqual(shown(nil, failed: false), .off)
+        XCTAssertEqual(shown(report(code: 3, minutesAgo: 600), failed: false), .off)
+        XCTAssertEqual(shown(report(code: 71, minutesAgo: 600), failed: false), .light)
+    }
+
+    func testAsksAgainSoonAfterAFailureAndThenLessOften() {
+        XCTAssertEqual((1...6).map(WeatherStation.delay), [60, 120, 240, 480, 900, 900])
+        XCTAssertEqual(WeatherStation.delay(afterFailures: 0), 900)
+        XCTAssertEqual(WeatherStation.delay(afterFailures: 5000), 900)
     }
 
     func testReadsTheServicesAnswer() throws {

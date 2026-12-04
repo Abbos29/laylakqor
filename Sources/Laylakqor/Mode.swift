@@ -1,5 +1,10 @@
 import Foundation
 
+extension Calendar {
+    /// The calendar the holidays go by, whichever one the Mac is set to.
+    static var seasons: Calendar { Calendar(identifier: .gregorian) }
+}
+
 /// What falls on the desktop.
 enum Mode: String, CaseIterable {
     case snow, autumn, navruz
@@ -42,7 +47,7 @@ struct ModeChoice: Equatable {
     /// The year of the Navruz being celebrated, from March 20 to 23.
     /// Lets it be previewed on any day: defaults write io.github.abbos29.Laylakqor previewNavruz -bool true
     private static func navruz(at date: Date) -> Int? {
-        let parts = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        let parts = Calendar.seasons.dateComponents([.year, .month, .day], from: date)
         let celebrated = parts.month == 3 && (20...23).contains(parts.day ?? 0)
         return celebrated || UserDefaults.standard.bool(forKey: "previewNavruz") ? parts.year : nil
     }

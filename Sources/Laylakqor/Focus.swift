@@ -3,7 +3,19 @@ import Foundation
 /// 25 minutes of work, over which a drift grows to its full height. Kept by the clock, so a sleeping Mac doesn't stop it.
 struct Focus {
     static let length: TimeInterval = 25 * 60
-    let start: Date
+    private(set) var start: Date
+    private var seen: Date
+
+    init(start: Date) {
+        self.start = start
+        seen = start
+    }
+
+    /// Told the time now and then, the session goes on from where it was when the clock is set back.
+    mutating func follow(_ date: Date) {
+        if date < seen { start -= seen.timeIntervalSince(date) }
+        seen = date
+    }
 
     private func elapsed(at date: Date) -> TimeInterval {
         min(max(date.timeIntervalSince(start), 0), Self.length)
