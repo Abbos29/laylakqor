@@ -1,9 +1,8 @@
 import AppKit
 import MetalKit
 import ServiceManagement
-import Sparkle
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardUserDriverDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var device: MTLDevice!
     private var screens: [ScreenSnow] = []
     private var snowfall = Snowfall.steady
@@ -29,7 +28,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUSta
     private var screensAsleep = false
     private var screenLocked = false
     private var sessionInactive = false
-    private var updater: SPUStandardUpdaterController!
     private var welcome: WelcomeController?
     private let power = PowerMonitor()
     private var halloweenTimer: Timer?
@@ -57,7 +55,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUSta
             return
         }
 
-        updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: self)
         statusItem = makeStatusItem()
         updateStatusIcon()
         refreshHalloween()
@@ -67,9 +64,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUSta
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.showWelcome() }
         }
     }
-
-    // A menu bar app has no Dock icon to badge, so update reminders are left to Sparkle's own gentle alerts.
-    var supportsGentleScheduledUpdateReminders: Bool { true }
 
     // MARK: - Displays
 
@@ -152,8 +146,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUSta
         screenshotsItem = add("Show in Screenshots", #selector(toggleScreenshots), to: menu)
         menu.addItem(.separator())
         loginItem = add("Open at Login", #selector(toggleOpenAtLogin), to: menu)
-        let updates = menu.addItem(withTitle: "Check for Updates…", action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: "")
-        updates.target = updater
         menu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         item.menu = menu
@@ -241,7 +233,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUSta
                 try service.register()
             }
         } catch {
-            NSLog("Snowhush: login item change failed: \(error)")
+            NSLog("Laylakqor: login item change failed: \(error)")
         }
     }
 
@@ -265,7 +257,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUSta
     }
 
     private static func icon(halloween: Bool) -> NSImage? {
-        halloween ? Halloween.icon : NSImage(systemSymbolName: Preferences.autumn ? "leaf" : "snowflake", accessibilityDescription: "Snowhush")
+        halloween ? Halloween.icon : NSImage(systemSymbolName: Preferences.autumn ? "leaf" : "snowflake", accessibilityDescription: "Laylakqor")
     }
 
     private func refreshHalloween() {

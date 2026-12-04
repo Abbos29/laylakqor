@@ -1,6 +1,6 @@
 import AppKit
 
-/// Opened straight from the downloaded disk image, Snowhush copies itself to Applications,
+/// Opened straight from the downloaded disk image, Laylakqor copies itself to Applications,
 /// ejects the image and starts again from there, so it never runs from a volume that goes away.
 enum AppMover {
     /// Returns true when a copy in Applications is about to start and this instance should quit.
@@ -14,7 +14,7 @@ enum AppMover {
             }
             try files.copyItem(at: source, to: destination)
         } catch {
-            NSLog("Snowhush: could not move to Applications: \(error)")
+            NSLog("Laylakqor: could not move to Applications: \(error)")
             return false
         }
         // The user already chose to open it; the copy shouldn't ask again.
@@ -49,7 +49,7 @@ enum AppMover {
             try process.run()
             if wait { process.waitUntilExit() }
         } catch {
-            NSLog("Snowhush: \(path) failed: \(error)")
+            NSLog("Laylakqor: \(path) failed: \(error)")
         }
     }
 }
