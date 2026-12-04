@@ -16,9 +16,9 @@ final class WeatherTests: XCTestCase {
     }
 
     func testAReportHoldsForAnHour() {
-        XCTAssertEqual(snowfall(chosen: .heavy, report: report(code: 71, minutesAgo: 59), now: now), .light)
-        XCTAssertEqual(snowfall(chosen: .heavy, report: report(code: 71, minutesAgo: 61), now: now), .heavy)
-        XCTAssertEqual(snowfall(chosen: .heavy, report: nil, now: now), .heavy)
+        XCTAssertEqual(Snowfall.shown(chosen: .heavy, report: report(code: 71, minutesAgo: 59), now: now), .light)
+        XCTAssertEqual(Snowfall.shown(chosen: .heavy, report: report(code: 71, minutesAgo: 61), now: now), .heavy)
+        XCTAssertEqual(Snowfall.shown(chosen: .heavy, report: nil, now: now), .heavy)
     }
 
     func testReadsTheServicesAnswer() throws {

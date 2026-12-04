@@ -62,8 +62,10 @@ struct WeatherReport: Equatable {
     func isFresh(at now: Date) -> Bool { now.timeIntervalSince(at) <= 3600 }
 }
 
-/// The snowfall to show: as outside while that is known, else the chosen one.
-func snowfall(chosen: Snowfall, report: WeatherReport?, now: Date) -> Snowfall {
-    guard let report, report.isFresh(at: now) else { return chosen }
-    return report.snowfall
+extension Snowfall {
+    /// The snowfall to show: as outside while that is known, else the chosen one.
+    static func shown(chosen: Snowfall, report: WeatherReport?, now: Date) -> Snowfall {
+        guard let report, report.isFresh(at: now) else { return chosen }
+        return report.snowfall
+    }
 }

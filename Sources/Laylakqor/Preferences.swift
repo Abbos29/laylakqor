@@ -34,7 +34,10 @@ enum Preferences {
     private static let welcomedKey = "welcomed"
     private static let showInScreenshotsKey = "showInScreenshots"
     private static let halloweenKey = "halloween"
-    private static let autumnKey = "autumn"
+    private static let garlandKey = "garland"
+    private static let modeKey = "mode"
+    private static let skippedNavruzKey = "skippedNavruz"
+    private static let placeKey = "place"
     private static let languageKey = "language"
 
     static func registerDefaults() {
@@ -47,7 +50,7 @@ enum Preferences {
             snowOnWindowsKey: true,
             showInScreenshotsKey: false,
             halloweenKey: true,
-            autumnKey: false,
+            garlandKey: true,
         ])
     }
 
@@ -97,8 +100,27 @@ enum Preferences {
         set { defaults.set(newValue, forKey: halloweenKey) }
     }
 
-    static var autumn: Bool {
-        get { defaults.bool(forKey: autumnKey) }
-        set { defaults.set(newValue, forKey: autumnKey) }
+    static var garland: Bool {
+        get { defaults.bool(forKey: garlandKey) }
+        set { defaults.set(newValue, forKey: garlandKey) }
+    }
+
+    static var mode: ModeChoice {
+        get {
+            ModeChoice(
+                chosen: defaults.string(forKey: modeKey).flatMap(Mode.init) ?? .snow,
+                skippedNavruz: defaults.object(forKey: skippedNavruzKey) as? Int
+            )
+        }
+        set {
+            defaults.set(newValue.chosen.rawValue, forKey: modeKey)
+            defaults.set(newValue.skippedNavruz, forKey: skippedNavruzKey)
+        }
+    }
+
+    /// The city whose weather the snowfall follows; nil when it follows none.
+    static var place: Place? {
+        get { defaults.data(forKey: placeKey).flatMap { try? JSONDecoder().decode(Place.self, from: $0) } }
+        set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: placeKey) }
     }
 }

@@ -23,4 +23,11 @@ final class NewYearTests: XCTestCase {
         XCTAssertNil(NewYear.moment(at: date(2026, 12, 30, 23, 59, 55)))
         XCTAssertNil(NewYear.moment(at: date(2026, 11, 30, 23, 59, 55)))
     }
+
+    func testWatchesTheClockOnlyAroundMidnight() {
+        XCTAssertFalse(NewYear.isNear(at: date(2026, 12, 31, 23, 58, 0)))
+        XCTAssertTrue(NewYear.isNear(at: date(2026, 12, 31, 23, 58, 50)))
+        XCTAssertTrue(NewYear.isNear(at: date(2027, 1, 1, 0, 0, 9)))
+        XCTAssertFalse(NewYear.isNear(at: date(2027, 1, 1, 0, 0, 10)))
+    }
 }

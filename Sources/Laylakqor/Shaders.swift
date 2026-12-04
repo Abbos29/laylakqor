@@ -12,7 +12,7 @@ struct Uniforms {
     int occluderCount;
     float2 origin;
     float pileBottom;
-    float autumn;
+    float kind;
     float4 light;
     float4 shadowTint;
     float4 rim;
@@ -106,8 +106,65 @@ static float3 leafColor(float seed) {
     return c * (0.86 + 0.24 * fract(seed * 31.7));
 }
 
+/// Apricot blossom: white, blushing toward the base, some petals pinker than others.
+static float3 petalColor(float seed, float toBase) {
+    float blush = 0.18 + 0.5 * fract(seed * 7.13);
+    return mix(float3(1.0, 0.975, 0.965), float3(0.97, 0.66, 0.73), saturate(blush * (0.35 + toBase)));
+}
+
+/// Fallen petals lying every which way: the topmost at each point shows, each a little brighter than what it lies on.
+static float3 petals(float2 point) {
+    float2 cell = floor(point / 5.2);
+    float top = -1.0;
+    float3 color = float3(0.9, 0.74, 0.77);
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            for (int k = 0; k < 4; k++) {
+                float2 c = cell + float2(i, j) + float(k) * 0.29;
+                float2 d = point - (cell + float2(i, j) + float2(hash(c + 4.3), hash(c + 9.1))) * 5.2;
+                float angle = hash(c + 2.7) * 6.2832;
+                float2 q = float2(cos(angle) * d.x + sin(angle) * d.y, -sin(angle) * d.x + cos(angle) * d.y) / (3.0 + 1.6 * hash(c + 1.7));
+                // Round at the tip, drawn in toward the base, seen more or less from the side.
+                float width = (0.62 - 0.4 * hash(c + 6.1)) * sqrt(saturate(1.0 - q.x)) * smoothstep(-1.0, 0.1, q.x);
+                float inside = width - abs(q.y);
+                float z = hash(c + 8.3);
+                if (inside > 0.0 && q.x > -1.0 && z > top) {
+                    top = z;
+                    color = petalColor(hash(c + 0.9), saturate(0.4 - 0.5 * q.x)) * (0.93 + 0.07 * smoothstep(0.0, 0.18, inside));
+                }
+            }
+        }
+    }
+    return color * (0.9 + 0.1 * saturate(top + 0.3));
+}
+
+/// A petal at one moment, `p` running across it from -0.5 to 0.5: round, notched at the tip and narrow at the base.
+static float4 petalAt(float2 p, float seed, float turn, float flip, float alpha, float3 light, float warm) {
+    float across = max(abs(flip), 0.3);
+    float2 r = float2(cos(turn) * p.x + sin(turn) * p.y, -sin(turn) * p.x + cos(turn) * p.y) * 2.0;
+    r.y /= across;
+    float a = atan2(r.y, r.x - 0.05);
+    float reach = 0.82 - 0.12 * exp(-a * a * 22.0) - 0.16 * (0.5 - 0.5 * cos(a));
+    float inside = reach - length(r - float2(0.05, 0.0));
+    // Toward the base the sides draw in to a point.
+    float base = (r.x + 0.96) * 0.75 - abs(r.y);
+    inside = max(min(inside, base), min(base, 0.28 - abs(r.x + 0.68)));
+    float edge = max(fwidth(inside), 1e-4);
+    float cover = smoothstep(-edge, edge, inside) * alpha;
+    float toBase = saturate(0.5 - 0.6 * r.x);
+    float3 color = petalColor(seed, toBase);
+    // Cupped: one side catches the light, the other lies in shade, and the edge is thin enough to glow.
+    color *= 0.9 + 0.1 * saturate(0.5 + r.y * sign(flip)) + 0.04 * (1.0 - smoothstep(0.0, 0.2, inside));
+    float crease = (1.0 - smoothstep(0.0, 0.07, abs(r.y) * across)) * step(-0.85, r.x) * step(r.x, 0.4);
+    color = mix(color, color * float3(0.94, 0.8, 0.84), crease * 0.6);
+    color *= (0.88 + 0.12 * abs(flip)) * mix(float3(1.0), light, 0.55);
+    color = mix(color, candle, warm * 0.45);
+    return float4(color * cover, cover);
+}
+
 /// Fallen leaves lying every which way: the topmost at each point shows, the gaps between them in shadow.
-static float3 litter(float2 point) {
+static float3 litter(float2 point, float kind) {
+    if (kind > 1.5) return petals(point);
     float2 cell = floor(point / 6.5);
     float top = -1.0;
     float rim = 0.0;
@@ -263,8 +320,11 @@ fragment float4 spriteFragment(SpriteOut in [[stage_in]], float2 coord [[point_c
         for (int k = 0; k < n; k++) {
             float along = (float(k) + 0.5) / float(n) - 0.5;
             float back = along - 0.5;
-            sum += leafAt(p * in.reach - in.streak * along, in.leaf, in.turn + in.turnSmear * back,
-                          clamp(in.flip + in.flipSmear * back, -1.0, 1.0), in.alpha, in.light, in.warm);
+            float2 at = p * in.reach - in.streak * along;
+            float turn = in.turn + in.turnSmear * back;
+            float flip = clamp(in.flip + in.flipSmear * back, -1.0, 1.0);
+            sum += u.kind > 1.5 ? petalAt(at, in.leaf, turn, flip, in.alpha, in.light, in.warm)
+                : leafAt(at, in.leaf, turn, flip, in.alpha, in.light, in.warm);
         }
         sum /= float(n);
         if (sum.a < 0.002) discard_fragment();
@@ -339,18 +399,18 @@ fragment float4 spriteFragment(SpriteOut in [[stage_in]], float2 coord [[point_c
         float below = max(under, 0.0) * in.size;
         float3 drift = mix(surface, shadow, saturate((1.0 - exp(-below / 30.0)) * 0.32 + 0.064 * exp(-below / 5.0)));
         color = mix(color, mix(drift, float3(0.975, 0.982, 0.995), exp(-below * 0.9) * 0.6), smoothstep(1.0, 4.0, below));
-        if (u.autumn > 0.5) {
+        if (u.kind > 0.5) {
             float2 world = float2(in.position.x / u.scale, u.viewSize.y - in.position.y / u.scale);
-            color = litter(world) * (1.0 - saturate(shade) * 0.6);
+            color = litter(world, u.kind) * (1.0 - saturate(shade) * 0.6);
         }
         color += (hash(floor(in.position.xy)) - 0.5) * 0.02;
-        float glint = u.autumn > 0.5 ? 0.0 : hash(floor(in.position.xy * 0.5) + 31.7);
+        float glint = u.kind > 0.5 ? 0.0 : hash(floor(in.position.xy * 0.5) + 31.7);
         if (glint > 0.992) {
             float twinkle = pow(saturate(sin(u.time * (0.6 + glint * 1.8) + glint * 90.0)), 28.0);
             color = mix(color, float3(1.0), twinkle * exp(-depth / 7.0));
         }
-        color *= u.autumn > 0.5 ? mix(float3(1.0), u.light.rgb, 0.4) : u.light.rgb;
-        color = mix(color, u.rim.rgb, u.rim.a * exp(-depth / 2.5) * (1.0 - u.autumn));
+        color *= u.kind > 0.5 ? mix(float3(1.0), u.light.rgb, 0.4) : u.light.rgb;
+        color = mix(color, u.rim.rgb, u.rim.a * exp(-depth / 2.5) * step(u.kind, 0.5));
         color = mix(color, candle, in.warm * (0.35 + 0.65 * exp(-depth / 14.0)) * 0.55);
 
         // Two dark hollows for eyes, blinking now and then; a cross one glares under brows slanting down inward.
@@ -444,7 +504,7 @@ fragment float4 pileFragment(PileOut in [[stage_in]],
     float level = heightAt(heights, u, x);
     float bed = heightAt(heights + u.columnCount, u, x);
     // The leaves on top are drawn one by one, the heap under them as a mass with a ragged top; a leaf or two lie on their own.
-    if (u.autumn > 0.5) {
+    if (u.kind > 0.5) {
         level -= 2.5;
         level += (noise(grain.x * 0.4) - 0.5) * 2.4 * saturate((level - bed) / 4.0);
     }
@@ -453,14 +513,16 @@ fragment float4 pileFragment(PileOut in [[stage_in]],
         * saturate((in.point.y - bed) * u.scale + 0.5)
         * saturate((level - bed) / 0.75);
     if (coverage <= 0.0) discard_fragment();
+    // Its edge stays a little stronger than its body, so the drift still has a shape.
+    coverage *= 1.0 - u.shake.w * (0.6 + 0.4 * smoothstep(0.0, 5.0, depth));
 
     float slope = (heightAt(heights, u, x + 2.0) - heightAt(heights, u, x - 2.0)) * 0.25;
     float light = dot(normalize(float2(-slope, 1.0)), normalize(float2(-0.5, 1.0)));
 
     float3 color;
-    if (u.autumn > 0.5) {
+    if (u.kind > 0.5) {
         // Deeper in the heap the leaves lie in shadow.
-        color = litter(grain);
+        color = litter(grain, u.kind);
         color = mix(color, color * float3(0.62, 0.54, 0.5), saturate(1.0 - exp(-depth / 18.0)) * 0.6);
         color *= 0.84 + 0.2 * light;
     } else {
@@ -479,8 +541,8 @@ fragment float4 pileFragment(PileOut in [[stage_in]],
     }
 
     // Night dims fallen leaves without draining their colour.
-    color *= u.autumn > 0.5 ? mix(float3(1.0), u.light.rgb, 0.4) : u.light.rgb;
-    color = mix(color, u.rim.rgb, u.rim.a * exp(-depth / 2.5) * (1.0 - u.autumn));
+    color *= u.kind > 0.5 ? mix(float3(1.0), u.light.rgb, 0.4) : u.light.rgb;
+    color = mix(color, u.rim.rgb, u.rim.a * exp(-depth / 2.5) * step(u.kind, 0.5));
     color = mix(color, candle, candlelight(u, world) * (0.35 + 0.65 * exp(-depth / 14.0)) * 0.55);
     return float4(color * coverage, coverage);
 }
