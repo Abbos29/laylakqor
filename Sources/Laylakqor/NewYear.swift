@@ -15,6 +15,22 @@ enum NewYear {
         return parts.month == 12 && (parts.day ?? 0) >= 25 || parts.month == 1 && (parts.day ?? 0) <= 2
     }
 
+    /// Whether midnight comes within a minute or so, or has just passed.
+    static func isNear(at date: Date) -> Bool {
+        (0...15).contains { moment(at: date + Double($0) * 5) != nil }
+    }
+
+    private static let launch = Date()
+
+    /// The time the countdown goes by.
+    /// Lets it be previewed: with defaults write io.github.abbos29.Laylakqor previewMidnight -bool true
+    /// midnight comes 20 seconds after the app starts.
+    static func now() -> Date {
+        guard UserDefaults.standard.bool(forKey: "previewMidnight"),
+              let midnight = Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 1)) else { return Date() }
+        return midnight - 20 + Date().timeIntervalSince(launch)
+    }
+
     /// What the screen shows around midnight: the last ten seconds of the year one by one, then the greeting for ten more.
     static func moment(at date: Date) -> Moment? {
         let parts = Calendar.current.dateComponents([.month, .day, .hour, .minute, .second], from: date)

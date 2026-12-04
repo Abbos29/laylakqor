@@ -1,36 +1,27 @@
 import AppKit
 import MetalKit
-import ServiceManagement
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate {
     private var device: MTLDevice!
-    private var screens: [ScreenSnow] = []
-    private var snowfall = Snowfall.steady
-    private var accumulates = true
-    private var thaws = true
-    private var snowOnWindows = true
-    private var behindWindows = false
+    private(set) var screens: [ScreenSnow] = []
     private var snowfallHeld = false
     private var halloween = false
+    private(set) var mode = Mode.snow
+    private(set) var focus: Focus?
+    let weather = WeatherStation()
+    let snowfallSlider = SnowfallSlider()
     private var statusItem: NSStatusItem!
-    private let snowfallSlider = SnowfallSlider()
-    private var accumulateItem: NSMenuItem!
-    private var meltItem: NSMenuItem!
-    private var snowOnWindowsItem: NSMenuItem!
-    private var clearItem: NSMenuItem!
-    private var halloweenItem: NSMenuItem!
-    private var snowItem: NSMenuItem!
-    private var autumnItem: NSMenuItem!
-    private var behindWindowsItem: NSMenuItem!
-    private var screenshotsItem: NSMenuItem!
-    private var loginItem: NSMenuItem!
     private var observers: [NSObjectProtocol] = []
     private var screensAsleep = false
     private var screenLocked = false
     private var sessionInactive = false
     private var welcome: WelcomeController?
     private let power = PowerMonitor()
-    private var halloweenTimer: Timer?
+    private var seasonTimer: Timer?
+    private var focusTimer: Timer?
+    private var midnightTimer: Timer?
+    private var garlands: [CGDirectDisplayID: Garland] = [:]
+    private let countdown = Countdown()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if AppMover.moveIfNeeded() {
@@ -43,11 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         self.device = device
-        snowfall = Preferences.snowfall
-        accumulates = Preferences.accumulate
-        thaws = Preferences.meltSnow
-        snowOnWindows = Preferences.snowOnWindows
-        behindWindows = Preferences.behindWindows
+        mode = Preferences.mode.mode(at: Date())
         snowfallHeld = !Preferences.welcomed
         syncScreens()
         guard !screens.isEmpty else {
@@ -55,10 +42,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
 
-        statusItem = makeStatusItem()
-        updateStatusIcon()
-        refreshHalloween()
-        halloweenTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.refreshHalloween() }
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        let menu = NSMenu()
+        menu.delegate = self
+        statusItem.menu = menu
+        weather.changed = { [unowned self] in refreshSnowfall() }
+        weather.place = Preferences.place
+        refreshSeasons()
+        refreshSnowfall()
+        seasonTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.refreshSeasons() }
         observeSystem()
         if snowfallHeld {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.showWelcome() }
@@ -77,15 +69,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for screen in current {
             if let existing = screens.first(where: { $0.displayID == screen.displayID }) {
                 existing.fit(to: screen)
-            } else if let snow = ScreenSnow(screen: screen, device: device, snowOnWindows: { [unowned self] in snowOnWindows }) {
+            } else if let snow = ScreenSnow(screen: screen, device: device, snowOnWindows: { Preferences.snowOnWindows }) {
                 snow.simulation.snowfallHeld = snowfallHeld
                 snow.simulation.snowfallReleased = { [weak self] in self?.releaseSnowfall() }
                 snow.halloween = halloween
-                snow.autumn = Preferences.autumn
+                snow.simulation.mode = mode
+                snow.simulation.focus = focus?.progress(at: Date())
+                snow.simulation.snowfall = shownSnowfall
                 snow.apply(power.budget)
                 screens.append(snow)
             }
         }
+        hangGarlands()
         updateActivity()
     }
 
@@ -116,155 +111,167 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         welcome.show()
     }
 
-    // MARK: - Menu
+    // MARK: - Snow
 
-    private func makeStatusItem() -> NSStatusItem {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = Self.icon(halloween: false)
-
-        let menu = NSMenu()
-        menu.delegate = self
-        menu.autoenablesItems = false
-
-        menu.addItem(.sectionHeader(title: "Intensity"))
-        snowfallSlider.changed = { [unowned self] in select($0) }
-        let sliderItem = NSMenuItem()
-        sliderItem.view = snowfallSlider
-        menu.addItem(sliderItem)
-        menu.addItem(.separator())
-        let modes = NSMenu()
-        snowItem = add("Snow", #selector(chooseMode), to: modes)
-        autumnItem = add("Autumn Leaves", #selector(chooseMode), to: modes)
-        menu.addItem(withTitle: "Mode", action: nil, keyEquivalent: "").submenu = modes
-        accumulateItem = add("Accumulate", #selector(toggleAccumulate), to: menu)
-        meltItem = add("Melt Snow", #selector(toggleMeltSnow), to: menu)
-        snowOnWindowsItem = add("Snow on Windows", #selector(toggleSnowOnWindows), to: menu)
-        clearItem = add("Clear Snow", #selector(clearSnow), to: menu)
-        halloweenItem = add("Halloween", #selector(toggleHalloween), to: menu)
-        menu.addItem(.separator())
-        behindWindowsItem = add("Behind Windows", #selector(toggleBehindWindows), to: menu)
-        screenshotsItem = add("Show in Screenshots", #selector(toggleScreenshots), to: menu)
-        menu.addItem(.separator())
-        loginItem = add("Open at Login", #selector(toggleOpenAtLogin), to: menu)
-        menu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-
-        item.menu = menu
-        return item
+    /// As outside while the weather in the chosen city is followed, else as chosen.
+    var shownSnowfall: Snowfall {
+        mode == .snow ? .shown(chosen: Preferences.snowfall, report: weather.report, now: Date()) : Preferences.snowfall
     }
 
-    @discardableResult
-    private func add(_ title: String, _ action: Selector, to menu: NSMenu) -> NSMenuItem {
-        let item = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
-        item.target = self
-        return item
+    private func refreshSnowfall() {
+        let snowfall = shownSnowfall
+        for snow in screens where snow.simulation.snowfall != snowfall { snow.simulation.snowfall = snowfall }
+        refreshStatus()
     }
 
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        snowfallSlider.snowfall = snowfall
-        accumulateItem.state = accumulates ? .on : .off
-        let autumn = Preferences.autumn
-        snowItem.state = autumn ? .off : .on
-        autumnItem.state = autumn ? .on : .off
-        meltItem.title = autumn ? "Wither Leaves" : "Melt Snow"
-        snowOnWindowsItem.title = autumn ? "Leaves on Windows" : "Snow on Windows"
-        clearItem.title = autumn ? "Clear Leaves" : "Clear Snow"
-        meltItem.state = thaws ? .on : .off
-        meltItem.isEnabled = accumulates
-        snowOnWindowsItem.state = snowOnWindows ? .on : .off
-        clearItem.isEnabled = screens.contains { $0.simulation.hasSnow || $0.simulation.spriteCount > 0 }
-        halloweenItem.isHidden = !Halloween.isSeason()
-        halloweenItem.state = Preferences.halloween ? .on : .off
-        behindWindowsItem.state = behindWindows ? .on : .off
-        screenshotsItem.state = Preferences.showInScreenshots ? .on : .off
-        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
-    }
-
-    private func select(_ snowfall: Snowfall) {
-        self.snowfall = snowfall
+    func choose(_ snowfall: Snowfall) {
         Preferences.snowfall = snowfall
-        for snow in screens { snow.simulation.snowfall = snowfall }
-        updateStatusIcon()
+        if mode == .snow { follow(nil) }
+        refreshSnowfall()
     }
 
-    @objc private func toggleAccumulate() {
-        accumulates.toggle()
-        Preferences.accumulate = accumulates
-        for snow in screens { snow.simulation.accumulates = accumulates }
+    func follow(_ place: Place?) {
+        Preferences.place = place
+        weather.place = place
+        refreshSnowfall()
     }
 
-    @objc private func toggleMeltSnow() {
-        thaws.toggle()
-        Preferences.meltSnow = thaws
-        for snow in screens { snow.simulation.thaws = thaws }
+    func choose(_ mode: Mode) {
+        Preferences.mode.pick(mode, at: Date())
+        refreshMode()
     }
 
-    @objc private func toggleSnowOnWindows() {
-        snowOnWindows.toggle()
-        Preferences.snowOnWindows = snowOnWindows
-        if !snowOnWindows { screens.forEach { $0.dropWindowSnow() } }
+    private func refreshMode() {
+        let next = Preferences.mode.mode(at: Date())
+        guard next != mode else { return }
+        mode = next
+        let (direction, calm) = wind
+        for snow in screens { snow.simulation.switchMode(to: mode, direction: direction, calm: calm) }
+        refreshSnowfall()
     }
 
-    @objc private func clearSnow() {
-        let direction = screens.first?.simulation.breezeDirection ?? -1
-        let calm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    private var wind: (direction: Float, calm: Bool) {
+        (screens.first?.simulation.breezeDirection ?? -1, NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+    }
+
+    func blowAway() {
+        let (direction, calm) = wind
         for snow in screens { snow.simulation.blowAway(direction: direction, calm: calm) }
     }
 
-    @objc private func toggleBehindWindows() {
-        behindWindows.toggle()
-        Preferences.behindWindows = behindWindows
-        for snow in screens { snow.window.behindWindows = behindWindows }
+    func toggleAccumulate() {
+        Preferences.accumulate.toggle()
+        for snow in screens { snow.simulation.accumulates = Preferences.accumulate }
     }
 
-    @objc private func toggleScreenshots() {
+    func toggleMelt() {
+        Preferences.meltSnow.toggle()
+        for snow in screens { snow.simulation.thaws = Preferences.meltSnow }
+    }
+
+    func toggleSnowOnWindows() {
+        Preferences.snowOnWindows.toggle()
+        if !Preferences.snowOnWindows { screens.forEach { $0.dropWindowSnow() } }
+    }
+
+    func toggleBehindWindows() {
+        Preferences.behindWindows.toggle()
+        for window in screens.map(\.window) + garlands.values.map(\.window) { window.behindWindows = Preferences.behindWindows }
+    }
+
+    func toggleScreenshots() {
         Preferences.showInScreenshots.toggle()
-        for snow in screens {
-            snow.window.showsInScreenshots = Preferences.showInScreenshots
-            snow.dock.window.showsInScreenshots = Preferences.showInScreenshots
+        for window in screens.flatMap({ [$0.window, $0.dock.window] }) + garlands.values.map(\.window) {
+            window.showsInScreenshots = Preferences.showInScreenshots
         }
     }
 
-    @objc private func toggleOpenAtLogin() {
-        let service = SMAppService.mainApp
-        do {
-            if service.status == .enabled {
-                try service.unregister()
-            } else {
-                try service.register()
-            }
-        } catch {
-            NSLog("Laylakqor: login item change failed: \(error)")
+    private func refreshStatus() {
+        guard let button = statusItem?.button else { return }
+        let symbol = switch mode {
+        case .snow: "snowflake"
+        case .autumn: "leaf"
+        case .navruz: "camera.macro"
+        }
+        button.image = halloween ? Halloween.icon : NSImage(systemSymbolName: symbol, accessibilityDescription: "Laylakqor")
+        button.appearsDisabled = shownSnowfall == .off && focus == nil
+        button.imagePosition = focus == nil ? .imageOnly : .imageLeading
+        button.title = focus.map { "\($0.minutesLeft(at: Date()))" } ?? ""
+    }
+
+    // MARK: - Focus
+
+    func startFocus() {
+        blowAway()
+        focus = Focus(start: Date())
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.advanceFocus() }
+        RunLoop.main.add(timer, forMode: .common)
+        focusTimer = timer
+        advanceFocus()
+    }
+
+    func stopFocus() {
+        focusTimer?.invalidate()
+        focusTimer = nil
+        focus = nil
+        for snow in screens { snow.simulation.focus = nil }
+        refreshStatus()
+    }
+
+    private func advanceFocus() {
+        guard let focus else { return }
+        let now = Date()
+        guard !focus.isOver(at: now) else {
+            stopFocus()
+            blowAway()
+            let sound = NSSound(named: "Glass")
+            sound?.volume = 0.4
+            sound?.play()
+            return
+        }
+        for snow in screens { snow.simulation.focus = focus.progress(at: now) }
+        let minutes = "\(focus.minutesLeft(at: now))"
+        if statusItem.button?.title != minutes { refreshStatus() }
+    }
+
+    // MARK: - Seasons
+
+    func refreshSeasons() {
+        if Halloween.isOn != halloween {
+            halloween.toggle()
+            for snow in screens { snow.halloween = halloween }
+        }
+        refreshMode()
+        hangGarlands()
+        if Preferences.garland, midnightTimer == nil, NewYear.isNear(at: NewYear.now()) { watchMidnight() }
+        // Weather from over an hour ago no longer counts.
+        refreshSnowfall()
+    }
+
+    private func hangGarlands() {
+        let hangs = Preferences.garland && (NewYear.isPreviewed || NewYear.isSeason(at: Date()))
+        let shown = hangs ? NSScreen.screens : []
+        for (id, garland) in garlands where !shown.contains(where: { $0.displayID == id }) {
+            garland.close()
+            garlands[id] = nil
+        }
+        for screen in shown {
+            guard let id = screen.displayID else { continue }
+            if let garland = garlands[id] { garland.fit(to: screen) } else { garlands[id] = Garland(screen: screen) }
         }
     }
 
-    @objc private func chooseMode(_ sender: NSMenuItem) {
-        let autumn = sender === autumnItem
-        guard autumn != Preferences.autumn else { return }
-        Preferences.autumn = autumn
-        statusItem.button?.image = Self.icon(halloween: halloween)
-        let direction = screens.first?.simulation.breezeDirection ?? -1
-        let calm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        for snow in screens { snow.simulation.switchMode(autumn: autumn, direction: direction, calm: calm) }
-    }
-
-    @objc private func toggleHalloween() {
-        Preferences.halloween.toggle()
-        refreshHalloween()
-    }
-
-    private func updateStatusIcon() {
-        statusItem.button?.appearsDisabled = snowfall == .off
-    }
-
-    private static func icon(halloween: Bool) -> NSImage? {
-        halloween ? Halloween.icon : NSImage(systemSymbolName: Preferences.autumn ? "leaf" : "snowflake", accessibilityDescription: "Laylakqor")
-    }
-
-    private func refreshHalloween() {
-        guard Halloween.isOn != halloween else { return }
-        halloween.toggle()
-        statusItem.button?.image = Self.icon(halloween: halloween)
-        for snow in screens { snow.halloween = halloween }
+    private func watchMidnight() {
+        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] timer in
+            guard let self else { return timer.invalidate() }
+            let now = NewYear.now()
+            countdown.show(Preferences.garland ? NewYear.moment(at: now) : nil)
+            guard !Preferences.garland || !NewYear.isNear(at: now) else { return }
+            timer.invalidate()
+            midnightTimer = nil
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        midnightTimer = timer
     }
 
     // MARK: - System
@@ -275,7 +282,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let distributed = DistributedNotificationCenter.default()
 
         observe(workspace, NSWorkspace.screensDidSleepNotification) { $0.screensAsleep = true }
-        observe(workspace, NSWorkspace.screensDidWakeNotification) { $0.screensAsleep = false }
+        observe(workspace, NSWorkspace.screensDidWakeNotification) {
+            $0.screensAsleep = false
+            $0.weather.refresh()
+            $0.refreshSeasons()
+        }
         observe(workspace, NSWorkspace.sessionDidResignActiveNotification) { $0.sessionInactive = true }
         observe(workspace, NSWorkspace.sessionDidBecomeActiveNotification) { $0.sessionInactive = false }
         observe(distributed, Notification.Name("com.apple.screenIsLocked")) { $0.screenLocked = true }

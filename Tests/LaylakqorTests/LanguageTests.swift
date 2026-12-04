@@ -40,6 +40,14 @@ final class LanguageTests: XCTestCase {
         }
     }
 
+    func testTextsPutTogetherFromModesAndCitiesExist() throws {
+        let english = try texts(.en)
+        for mode in Mode.allCases {
+            for part in ["mode", "piles", "melts", "windows", "clear"] { XCTAssertNotNil(english["\(part).\(mode.rawValue)"], "\(part).\(mode)") }
+        }
+        for place in Place.uzbekistan { XCTAssertNotNil(english["city.\(place.key ?? "")"], place.name) }
+    }
+
     /// Uzbek letters oʻ and gʻ are written with the turned comma, not with an apostrophe.
     func testUzbekLetters() throws {
         for (key, text) in try texts(.uz) {
