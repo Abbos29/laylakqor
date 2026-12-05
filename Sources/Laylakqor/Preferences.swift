@@ -39,6 +39,7 @@ enum Preferences {
     private static let skippedNavruzKey = "skippedNavruz"
     private static let placeKey = "place"
     private static let languageKey = "language"
+    private static let soundsKey = "sounds"
 
     static func registerDefaults() {
         let calm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -51,6 +52,7 @@ enum Preferences {
             showInScreenshotsKey: false,
             halloweenKey: true,
             garlandKey: true,
+            soundsKey: true,
         ])
     }
 
@@ -93,6 +95,12 @@ enum Preferences {
     static var language: String? {
         get { defaults.string(forKey: languageKey) }
         set { defaults.set(newValue, forKey: languageKey) }
+    }
+
+    /// Whether the garland and the snowballs are heard, and the end of a focus session.
+    static var sounds: Bool {
+        get { defaults.bool(forKey: soundsKey) }
+        set { defaults.set(newValue, forKey: soundsKey) }
     }
 
     static var halloween: Bool {
