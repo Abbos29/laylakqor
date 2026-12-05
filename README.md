@@ -14,12 +14,16 @@ Snow falls across the screen, settles on your windows and slips off when you dra
 
 ## Features
 
-- **Focus timer.** A drift grows along the bottom of the screen for 25 minutes. When time is up the wind blows it away.
+- **Focus timer.** A drift grows along the bottom of the screen for 25 minutes. When time is up a snowplow clears it.
 - **Weather outside.** Choose a city, and it snows on your desktop when it snows there, just as hard. Off by default.
 - **Navruz.** Apricot petals fall instead of snow. They come by themselves from March 20 to 23, and on any other day from the menu.
-- **New Year garland.** Lights in the colours of Uzbek atlas silk hang under the menu bar from December 25 to January 2, with a countdown to midnight.
+- **New Year garland.** Lights in the colours of Uzbek atlas silk hang under the menu bar from December 25 to January 2, and from the menu on any day from December 1 to January 14. Run the mouse along them and they swing and ring like glass baubles. At midnight the last seconds are counted down.
+- **Snowman.** When the drift is deep enough, a snowman in a doppi stands in the corner of the screen. He watches the cursor and waves, loses his doppi to a quick swipe, and poked three times, throws a snowball at the screen.
+- **Snowplow.** About every half an hour a little truck clears the drift along the bottom of the screen.
+- **Snowballs.** A one-minute snowball fight against the snowman, from the menu.
 - **Autumn leaves and Halloween** from Snowhush, too.
 - **Uzbek, Russian and English.** Switch under *Til / Язык / Language* in the menu.
+- **Sounds** come only from what you touch, and can be turned off in the menu.
 
 ![Apricot petals at Navruz](docs/images/navruz.jpg)
 
@@ -44,7 +48,7 @@ open build/Laylakqor.app
 
 ## Privacy
 
-Laylakqor collects nothing. It goes online only if you turn on the weather or search for a city: it then sends the city’s coordinates or name to [Open-Meteo](https://open-meteo.com/).
+Laylakqor collects nothing and asks for no permissions. It goes online only if you turn on the weather or search for a city: it then sends the city’s coordinates or name to [Open-Meteo](https://open-meteo.com/).
 
 ## Credits and license
 

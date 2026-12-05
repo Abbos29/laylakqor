@@ -14,12 +14,16 @@ Qor butun ekran boʻylab yogʻadi, oynalar ustiga toʻplanadi va ularni surganin
 
 ## Imkoniyatlari
 
-- **Fokus taymeri.** 25 daqiqa davomida ekran pastida qor uyumi oʻsadi. Vaqt tugagach, uni shamol uchirib ketadi.
+- **Fokus taymeri.** 25 daqiqa davomida ekran pastida qor uyumi oʻsadi. Vaqt tugagach, uni qor tozalagich mashina tozalab ketadi.
 - **Koʻchadagi ob-havo.** Shaharni tanlang: u yerda qor yogʻsa, ekraningizda ham xuddi shunday yogʻadi. Dastlab oʻchiq turadi.
 - **Navroʻz.** Qor oʻrniga oʻrik gulbarglari toʻkiladi. 20–23-mart kunlari oʻzi yoqiladi, boshqa kunlari menyudan tanlanadi.
-- **Yangi yil chiroqlari.** 25-dekabrdan 2-yanvargacha menyu satri ostida atlas ranglaridagi chiroqlar osilib turadi, yarim tunda esa soniyalar sanaladi.
+- **Yangi yil chiroqlari.** 25-dekabrdan 2-yanvargacha menyu satri ostida atlas ranglaridagi chiroqlar osilib turadi, 1-dekabrdan 14-yanvargacha esa ularni menyudan yoqish mumkin. Sichqonchani ular ustidan yurgizsangiz, chiroqlar tebranib, shisha oʻyinchoqlardek jaranglaydi. Yarim tunda soniyalar sanaladi.
+- **Qorbola.** Qor uyumi yetarlicha chuqur boʻlsa, ekran burchagida doʻppi kiygan qorbola paydo boʻladi. U kursorni kuzatadi va qoʻl siltaydi, sichqoncha bilan tez siltasangiz doʻppisini tushirib yuboradi, uch marta tegsangiz esa ekranga qor otadi.
+- **Qor tozalagich.** Taxminan har yarim soatda ekran pastidagi qor uyumini kichkina mashina tozalab oʻtadi.
+- **Qorboʻron.** Menyudan qorbola bilan bir daqiqalik qorboʻron oʻyinini boshlash mumkin.
 - **Kuz barglari va Xellouin** ham Snowhush ilovasidan saqlab qolingan.
 - **Oʻzbek, rus va ingliz tillari.** Til menyuda almashtiriladi: *Til / Язык / Language*.
+- **Tovushlar** faqat siz tekkan narsadan chiqadi, ularni menyuda oʻchirib qoʻyish mumkin.
 
 ![Navroʻzda oʻrik gulbarglari](docs/images/navruz.jpg)
 
@@ -44,7 +48,7 @@ Testlar `swift test` buyrugʻi bilan ishga tushadi. Matnlar `Resources/*.lproj/L
 
 ## Maxfiylik
 
-Laylakqor hech qanday maʼlumot yigʻmaydi. Ilova internetga faqat ob-havo yoqilganda yoki shahar qidirilganda ulanadi: bunda [Open-Meteo](https://open-meteo.com/) xizmatiga shaharning koordinatalari yoki nomi yuboriladi.
+Laylakqor hech qanday maʼlumot yigʻmaydi va hech qanday ruxsat soʻramaydi. Ilova internetga faqat ob-havo yoqilganda yoki shahar qidirilganda ulanadi: bunda [Open-Meteo](https://open-meteo.com/) xizmatiga shaharning koordinatalari yoki nomi yuboriladi.
 
 ## Mualliflar va litsenziya
 
