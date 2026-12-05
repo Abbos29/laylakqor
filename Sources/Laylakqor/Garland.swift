@@ -35,7 +35,8 @@ final class Garland {
         window.orderFrontRegardless()
         monitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] event in
             self?.followCursor()
-            self?.cursorMoved(at: event.timestamp)
+            // A window dragged along under it swings the bulbs but doesn't ring them.
+            self?.cursorMoved(at: event.timestamp, rings: event.type == .mouseMoved)
         }
     }
 
@@ -79,7 +80,7 @@ final class Garland {
         return true
     }
 
-    private func cursorMoved(at time: TimeInterval) {
+    private func cursorMoved(at time: TimeInterval, rings: Bool) {
         let mouse = NSEvent.mouseLocation
         let point = CGPoint(x: mouse.x - window.frame.minX, y: mouse.y - window.frame.minY)
         defer { lastCursor = (point, time) }
@@ -87,7 +88,7 @@ final class Garland {
         guard let last = lastCursor, time - last.time < 0.1 else { return }
         let margin = GarlandPhysics.reach + 10
         guard max(point.y, last.point.y) > -margin, min(point.y, last.point.y) < Self.height + margin else { return }
-        let touches = physics.move(from: last.point, to: point, dt: max(time - last.time, 1.0 / 240), at: time)
+        let touches = physics.move(from: last.point, to: point, dt: max(time - last.time, 1.0 / 240), at: time, rings: rings)
         for touch in touches where touch.chimes {
             ring(touch.bulb, loudness: Float(min(1, touch.speed / 1500)))
         }

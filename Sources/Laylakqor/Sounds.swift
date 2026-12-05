@@ -1,4 +1,5 @@
 import AVFoundation
+import QuartzCore
 
 /// The few sounds the app makes, all in answer to something the user touched.
 enum Tone: Hashable {
@@ -143,13 +144,36 @@ private struct Resonator {
 /// Plays tones through a few voices of its own; the engine runs only while there is something to hear.
 final class Sounds {
     static let shared = Sounds()
-    private static let voices = 8
+    private static let voices = 12
     private static let quietAfter: TimeInterval = 10
+    /// How long a chime rings, the longest sound.
+    private static let ringing: TimeInterval = 1.4
+    /// A voice still ringing is given to a new sound only after this long, so it is not cut off loud.
+    private static let stealAfter: TimeInterval = 0.4
+    /// All the voices together are kept at most this many times as loud as one at full strength, so they never clip.
+    private static let headroom: Float = 3
+
+    /// How loud to play voices of these strengths together: as they are, unless all of them would add up past the
+    /// headroom, when all are turned down alike.
+    static func mixGains(_ levels: [Float]) -> [Float] {
+        let total = levels.reduce(0, +)
+        let scale = total > headroom ? headroom / total : 1
+        return levels.map { $0 * scale }
+    }
+
+    /// The voice for a new sound, by when each started: a free one, else the oldest once it has mostly rung out, else
+    /// none, and the sound is let go.
+    static func voice(starts: [TimeInterval?], now: TimeInterval) -> Int? {
+        if let free = starts.firstIndex(where: { $0.map { now - $0 >= ringing } ?? true }) { return free }
+        guard let oldest = starts.indices.min(by: { starts[$0]! < starts[$1]! }), now - starts[oldest]! >= stealAfter else { return nil }
+        return oldest
+    }
 
     private let engine = AVAudioEngine()
     private let format = AVAudioFormat(standardFormatWithSampleRate: Synth.sampleRate, channels: 1)!
     private var players: [AVAudioPlayerNode] = []
-    private var nextVoice = 0
+    private var starts: [TimeInterval?] = Array(repeating: nil, count: Sounds.voices)
+    private var levels: [Float] = Array(repeating: 0, count: Sounds.voices)
     private var buffers: [Tone: AVAudioPCMBuffer] = [:]
     private var quiet: Timer?
     private var observer: NSObjectProtocol?
@@ -188,12 +212,16 @@ final class Sounds {
         if !engine.isRunning {
             do { try engine.start() } catch { return }
         }
-        // The oldest voice gives way when all are busy.
-        let player = players[nextVoice]
-        nextVoice = (nextVoice + 1) % players.count
-        player.volume = volume
+        let now = CACurrentMediaTime()
+        guard let voice = Self.voice(starts: starts, now: now) else { return }
+        starts[voice] = now
+        levels[voice] = volume
+        let player = players[voice]
         player.scheduleBuffer(buffer, at: nil, options: .interrupts)
         if !player.isPlaying { player.play() }
+        // Louder together than the headroom, every voice still ringing is turned down alike.
+        let ringing = starts.indices.filter { starts[$0].map { now - $0 < Self.ringing } ?? false }
+        for (k, gain) in zip(ringing, Self.mixGains(ringing.map { levels[$0] })) { players[k].volume = gain }
         quiet?.invalidate()
         let timer = Timer(timeInterval: Self.quietAfter, repeats: false) { [weak self] _ in self?.stop() }
         RunLoop.main.add(timer, forMode: .common)
@@ -204,6 +232,7 @@ final class Sounds {
         quiet?.invalidate()
         quiet = nil
         players.forEach { $0.stop() }
+        starts = Array(repeating: nil, count: Self.voices)
         engine.stop()
     }
 

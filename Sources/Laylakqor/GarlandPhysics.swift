@@ -31,7 +31,7 @@ struct GarlandPhysics {
     /// How much swing a knock gives, in radians a second per point a second.
     private static let kick = 0.0027
     private static let hardest = 2500.0
-    private static let damping = 0.08
+    private static let damping = 0.1
     private static let shares: [(offset: Int, share: Double)] = [(-2, 0.12), (-1, 0.35), (1, 0.35), (2, 0.12)]
 
     private let caps: [CGPoint]
@@ -50,7 +50,7 @@ struct GarlandPhysics {
 
     var isStill: Bool {
         let omega = 2 * .pi * Self.frequency
-        let rest = 0.2 * .pi / 180
+        let rest = 0.5 * .pi / 180
         return zip(angles, spins).allSatisfy { abs($0) < rest && abs($1) < omega * rest }
     }
 
@@ -63,8 +63,9 @@ struct GarlandPhysics {
         base * pow(2, steps[bulb % steps.count] / 12)
     }
 
-    /// The cursor went from `from` to `to` in `dt` seconds, at `time`: the bulbs it passed are knocked, and some ring.
-    mutating func move(from: CGPoint, to: CGPoint, dt: Double, at time: Double) -> [Touch] {
+    /// The cursor went from `from` to `to` in `dt` seconds, at `time`: the bulbs it passed are knocked, and some ring;
+    /// none rings with `rings` false, as for a window dragged along under the garland.
+    mutating func move(from: CGPoint, to: CGPoint, dt: Double, at time: Double, rings: Bool = true) -> [Touch] {
         guard dt > 0 else { return [] }
         let dx = Double(to.x - from.x), dy = Double(to.y - from.y)
         let speed = hypot(dx, dy) / dt
@@ -79,7 +80,7 @@ struct GarlandPhysics {
             bulbs.insert(bulb)
             sweep = (time, bulbs)
             let sideways = abs(dx) >= 2 * abs(dy)
-            let chimes = speed >= Self.chimeSpeed && (sideways || bulbs.count >= 2) && time - rungAt[bulb] >= Self.chimeGap
+            let chimes = rings && speed >= Self.chimeSpeed && (sideways || bulbs.count >= 2) && time - rungAt[bulb] >= Self.chimeGap
             if chimes { rungAt[bulb] = time }
             // Mostly the sideways part pushes; straight up or down it is only nudged, away from where it passed.
             let direction = dx != 0 ? (dx > 0 ? 1.0 : -1.0) : (glass(bulb).x >= to.x ? 1.0 : -1.0)

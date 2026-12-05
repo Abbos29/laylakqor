@@ -66,7 +66,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func syncScreens() {
         let current = NSScreen.screens
         let ids = Set(current.compactMap(\.displayID))
-        if let game, !ids.contains(game.screen.displayID) { game.abandon() }
+        // Displays added, removed or rearranged: the game's click catcher may no longer cover its display.
+        game?.abandon()
         for gone in screens where !ids.contains(gone.displayID) { gone.close() }
         screens.removeAll { !ids.contains($0.displayID) }
 
@@ -271,7 +272,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard game == nil, Self.offersSnowballs(mode: mode, focusing: focus != nil) else { return }
         let mouse = NSEvent.mouseLocation
         guard let snow = screens.first(where: { $0.screen.frame.contains(mouse) }) ?? screens.first else { return }
-        let game = SnowballGame(screen: snow, garland: garland(on: snow.displayID)) { [weak self] in self?.game = nil }
+        let game = SnowballGame(simulation: snow.simulation, screen: snow.screen, overlay: snow.window, displayID: snow.displayID,
+                                garland: garland(on: snow.displayID)) { [weak self] in self?.game = nil }
         self.game = game
         game.start()
     }
@@ -365,6 +367,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func updateActivity() {
         let awake = !screensAsleep && !screenLocked && !sessionInactive
+        if !awake { game?.setActive(false) }
         for snow in screens {
             snow.setActive(awake && snow.window.occlusionState.contains(.visible), asleep: !awake)
         }

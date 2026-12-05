@@ -57,4 +57,19 @@ final class SoundTests: XCTestCase {
         sounds.play(.puff)
         XCTAssertFalse(sounds.isRunning)
     }
+
+    func testManyVoicesTogetherNeverClip() {
+        XCTAssertEqual(Sounds.mixGains([1]), [1])
+        let eight = Sounds.mixGains(Array(repeating: 1, count: 8))
+        XCTAssertLessThanOrEqual(eight.reduce(0, +) * Synth.peak, 1)
+        XCTAssertEqual(Set(eight).count, 1)
+    }
+
+    func testAStillRingingVoiceIsntCutOff() {
+        // Free voices first; then the oldest, only once it has mostly rung out; otherwise none.
+        XCTAssertEqual(Sounds.voice(starts: [0.9, nil, 0.95], now: 1), 1)
+        XCTAssertEqual(Sounds.voice(starts: [0.2, 0.9, 0.95], now: 1), 0)
+        XCTAssertNil(Sounds.voice(starts: [0.8, 0.9, 0.95], now: 1))
+        XCTAssertEqual(Sounds.voice(starts: [-1, 0.9, 0.95], now: 1), 0)
+    }
 }

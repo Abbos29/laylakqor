@@ -100,4 +100,19 @@ final class GarlandTests: XCTestCase {
         run(&g, seconds: 8)
         XCTAssertTrue(g.isStill)
     }
+
+    func testItHangsStillWithinFiveSeconds() {
+        var g = garland()
+        g.knock(2, speed: 2000, direction: 1)
+        run(&g, seconds: 5)
+        XCTAssertTrue(g.isStill)
+    }
+
+    func testADraggedWindowDoesntRingTheBulbs() {
+        var g = garland()
+        let touches = g.move(from: CGPoint(x: 40, y: 24), to: CGPoint(x: 70, y: 24), dt: 0.03, at: 0, rings: false)
+        XCTAssertEqual(touches.map(\.chimes), [false])
+        run(&g, seconds: 0.1)
+        XCTAssertGreaterThan(g.angles[1], 0)
+    }
 }

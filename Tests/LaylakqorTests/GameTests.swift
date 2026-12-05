@@ -41,4 +41,13 @@ final class GameTests: XCTestCase {
         XCTAssertFalse(AppDelegate.offersSnowballs(mode: .autumn, focusing: false))
         XCTAssertFalse(AppDelegate.offersSnowballs(mode: .navruz, focusing: false))
     }
+
+    func testLockingTheScreenEndsTheRound() throws {
+        let screen = try XCTUnwrap(NSScreen.main)
+        var ended = false
+        let game = SnowballGame(simulation: SnowSimulation(width: 400, height: 300, snowfall: .off), screen: screen,
+                                overlay: OverlayWindow(screen: screen), displayID: 1, garland: nil) { ended = true }
+        game.setActive(false)
+        XCTAssertTrue(ended)
+    }
 }

@@ -4,7 +4,11 @@ import AppKit
 /// isn't there, "3, 2, 1" is counted down, and after a minute, Escape or the menu, the result shows for three seconds
 /// while everything else is already back to normal.
 final class SnowballGame {
-    let screen: ScreenSnow
+    let displayID: CGDirectDisplayID
+    private let simulation: SnowSimulation
+    private let screen: NSScreen
+    /// The snow's window, brought in front of the other windows for the game.
+    private let overlay: OverlayWindow
     private weak var garland: Garland?
     private let ended: () -> Void
 
@@ -25,13 +29,15 @@ final class SnowballGame {
 
     /// By the wall clock, so a round slept through is over on waking.
     private var now: TimeInterval { Date().timeIntervalSinceReferenceDate }
-    private var simulation: SnowSimulation { screen.simulation }
-
-    init(screen: ScreenSnow, garland: Garland?, ended: @escaping () -> Void) {
+    init(simulation: SnowSimulation, screen: NSScreen, overlay: OverlayWindow, displayID: CGDirectDisplayID, garland: Garland?,
+         ended: @escaping () -> Void) {
+        self.simulation = simulation
         self.screen = screen
+        self.overlay = overlay
+        self.displayID = displayID
         self.garland = garland
         self.ended = ended
-        scoreboard = Scoreboard(screen: screen.screen)
+        scoreboard = Scoreboard(screen: screen)
         phase = .building(since: Date().timeIntervalSinceReferenceDate)
     }
 
@@ -42,11 +48,11 @@ final class SnowballGame {
 
     func start() {
         previous = NSWorkspace.shared.frontmostApplication
-        screen.window.behindWindows = false
+        overlay.behindWindows = false
         simulation.playing = true
         simulation.landed = { [weak self] in self?.landed($0) }
         if simulation.snowman?.stage != .standing { simulation.buildSnowman() }
-        let input = GameInputWindow(screen: screen.screen)
+        let input = GameInputWindow(screen: screen)
         input.onThrow = { [weak self] in self?.throwAt($0) }
         input.onEscape = { [weak self] in self?.end() }
         NSApp.activate()
@@ -66,9 +72,14 @@ final class SnowballGame {
         }
     }
 
-    /// Closes at once, without the result: its display is gone.
+    /// Closes at once, without the result: its display is gone or changed.
     func abandon() {
         close()
+    }
+
+    /// The screen locked, slept or switched to another user: the round is over, with no snowballs piling up meanwhile.
+    func setActive(_ active: Bool) {
+        if !active { abandon() }
     }
 
     private func tick() {
@@ -177,7 +188,7 @@ final class SnowballGame {
         input?.orderOut(nil)
         input = nil
         simulation.playing = false
-        screen.window.behindWindows = Preferences.behindWindows
+        overlay.behindWindows = Preferences.behindWindows
         previous?.activate()
         previous = nil
     }
@@ -192,10 +203,10 @@ final class SnowballGame {
     }
 
     private func local(_ point: CGPoint) -> SIMD2<Float> {
-        SIMD2(Float(point.x - screen.screen.frame.minX), Float(point.y - screen.screen.frame.minY))
+        SIMD2(Float(point.x - screen.frame.minX), Float(point.y - screen.frame.minY))
     }
 
     private func global(_ point: SIMD2<Float>) -> CGPoint {
-        CGPoint(x: CGFloat(point.x) + screen.screen.frame.minX, y: CGFloat(point.y) + screen.screen.frame.minY)
+        CGPoint(x: CGFloat(point.x) + screen.frame.minX, y: CGFloat(point.y) + screen.frame.minY)
     }
 }

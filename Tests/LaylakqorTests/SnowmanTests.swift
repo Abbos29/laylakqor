@@ -190,4 +190,29 @@ final class SnowmanTests: XCTestCase {
         snowman.step(dt: 0.05, in: jump, effects: effects)
         XCTAssertTrue(snowman.hatOn)
     }
+
+    func testAHiddenSnowmanLetsTheScreenRest() {
+        let (snowman, ground) = standing()
+        run(snowman, world(ground, covered: true), seconds: 3)
+        XCTAssertFalse(snowman.isMoving)
+    }
+
+    func testAHiddenSnowmanStillMelts() {
+        let (snowman, ground) = standing()
+        run(snowman, world(ground, covered: true), seconds: 2)
+        level(ground, 1)
+        let before = area(ground)
+        run(snowman, world(ground, snowing: false, thaws: true, covered: true), seconds: 601)
+        XCTAssertEqual(snowman.taken, 0)
+        XCTAssertEqual(area(ground) - before, Snowman.volume, accuracy: Snowman.volume * 0.01)
+    }
+
+    func testALeaningSnowmanIsMissed() {
+        let (snowman, ground) = standing()
+        let middle = SIMD2((snowman.bounds.x + snowman.bounds.z) / 2, (snowman.bounds.y + snowman.bounds.w) / 2)
+        snowman.lean(1)
+        XCTAssertFalse(snowman.hit(at: middle))
+        run(snowman, world(ground), seconds: 1.5)
+        XCTAssertTrue(snowman.hit(at: middle))
+    }
 }
