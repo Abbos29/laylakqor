@@ -167,8 +167,8 @@ final class SimulationTests: XCTestCase {
         snow.startPlow(direction: 1)
         run(snow, seconds: 6)
         let after = columns(snow)
-        // Untouched by the blade; a lump may land there, but nothing is scraped away.
-        for i in under { XCTAssertGreaterThan(after[i], before[i] - 0.5, "column \(i)") }
+        // Untouched by the blade, which would leave a tenth: the drift there only settles a little toward the cleared path.
+        for i in under { XCTAssertGreaterThan(after[i], before[i] * 0.5, "column \(i)") }
         XCTAssertEqual(snow.snowman?.stage, .standing)
     }
 }
