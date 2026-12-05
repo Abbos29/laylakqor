@@ -243,13 +243,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         refreshMode()
         hangGarlands()
-        if Preferences.garland, midnightTimer == nil, NewYear.isNear(at: NewYear.now()) { watchMidnight() }
+        if NewYear.garlandHangs(at: NewYear.now(), choice: Preferences.garlandChoice), midnightTimer == nil, NewYear.isNear(at: NewYear.now()) { watchMidnight() }
         // Weather from over an hour ago no longer counts.
         refreshSnowfall()
     }
 
     private func hangGarlands() {
-        let hangs = Preferences.garland && (NewYear.isPreviewed || NewYear.isSeason(at: Date()))
+        let hangs = NewYear.garlandHangs(at: Date(), choice: Preferences.garlandChoice)
         let shown = hangs ? NSScreen.screens : []
         for (id, garland) in garlands where !shown.contains(where: { $0.displayID == id }) {
             garland.close()
@@ -265,8 +265,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] timer in
             guard let self else { return timer.invalidate() }
             let now = NewYear.now()
-            countdown.show(Preferences.garland ? NewYear.moment(at: now) : nil)
-            guard !Preferences.garland || !NewYear.isNear(at: now) else { return }
+            let hangs = NewYear.garlandHangs(at: now, choice: Preferences.garlandChoice)
+            countdown.show(hangs ? NewYear.moment(at: now) : nil)
+            guard !hangs || !NewYear.isNear(at: now) else { return }
             timer.invalidate()
             midnightTimer = nil
         }

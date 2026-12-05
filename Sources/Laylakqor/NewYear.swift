@@ -1,6 +1,7 @@
 import Foundation
 
-/// The New Year: a garland from December 25 to January 2 and a countdown to midnight.
+/// The New Year: a garland, by itself from December 25 to January 2 and when wanted from December 1 to January 14, and a
+/// countdown to midnight.
 enum NewYear {
     enum Moment: Equatable {
         case count(Int)
@@ -9,6 +10,27 @@ enum NewYear {
 
     /// Lets the garland be previewed on any day: defaults write io.github.abbos29.Laylakqor previewNewYear -bool true
     static var isPreviewed: Bool { UserDefaults.standard.bool(forKey: "previewNewYear") }
+
+    /// The garland's season, named by the year of its December: from December 1 to January 14 it can be hung.
+    static func season(of date: Date) -> Int? {
+        let parts = Calendar.seasons.dateComponents([.year, .month, .day], from: date)
+        guard let year = parts.year, let month = parts.month, let day = parts.day else { return nil }
+        if month == 12 { return year }
+        if month == 1, day <= 14 { return year - 1 }
+        return nil
+    }
+
+    /// Whether the menu offers the garland.
+    static func isListed(at date: Date) -> Bool { isPreviewed || season(of: date) != nil }
+
+    /// It hangs by itself from December 25 to January 2; at other times of its season only when turned on, and a choice
+    /// made in the menu holds until the season ends.
+    static func garlandHangs(at date: Date, choice: GarlandChoice?) -> Bool {
+        if isPreviewed { return choice?.on ?? true }
+        guard let season = season(of: date) else { return false }
+        if let choice, choice.season == season { return choice.on }
+        return isSeason(at: date)
+    }
 
     static func isSeason(at date: Date) -> Bool {
         let parts = Calendar.seasons.dateComponents([.month, .day], from: date)
@@ -39,4 +61,10 @@ enum NewYear {
         if parts.month == 1, parts.day == 1, hour == 0, minute == 0, second < 10 { return .greeting }
         return nil
     }
+}
+
+/// The garland turned on or off in the menu, for the season it was done in.
+struct GarlandChoice: Codable, Equatable {
+    var on: Bool
+    var season: Int
 }

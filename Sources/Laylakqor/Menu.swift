@@ -44,9 +44,10 @@ extension AppDelegate: NSMenuDelegate {
         }
         addSubmenu(tr("weather"), to: menu, weatherItems(now: now))
         if let line = weatherLine(now: now) { menu.addItem(ActionItem(line, enabled: false) {}) }
-        if NewYear.isPreviewed || NewYear.isSeason(at: now) {
-            menu.addItem(ActionItem(tr("garland"), on: Preferences.garland) { [unowned self] in
-                Preferences.garland.toggle()
+        if NewYear.isListed(at: now) {
+            let hangs = NewYear.garlandHangs(at: now, choice: Preferences.garlandChoice)
+            menu.addItem(ActionItem(tr("garland"), on: hangs) { [unowned self] in
+                Preferences.garlandChoice = GarlandChoice(on: !hangs, season: NewYear.season(of: now) ?? 0)
                 refreshSeasons()
             })
         }
