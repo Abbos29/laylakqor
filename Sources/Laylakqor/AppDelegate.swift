@@ -222,9 +222,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let focus else { return }
         guard !focus.isOver(at: now) else {
             stopFocus()
-            let sound = NSSound(named: "Glass")
-            sound?.volume = 0.4
-            sound?.play()
+            if Preferences.sounds {
+                let sound = NSSound(named: "Glass")
+                sound?.volume = 0.4
+                sound?.play()
+            }
             return
         }
         for snow in screens { snow.simulation.focus = focus.progress(at: now) }

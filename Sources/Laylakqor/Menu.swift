@@ -67,6 +67,7 @@ extension AppDelegate: NSMenuDelegate {
 
         menu.addItem(ActionItem(tr("behind"), on: Preferences.behindWindows) { [unowned self] in toggleBehindWindows() })
         menu.addItem(ActionItem(tr("screenshots"), on: Preferences.showInScreenshots) { [unowned self] in toggleScreenshots() })
+        menu.addItem(ActionItem(tr("sounds"), on: Preferences.sounds) { Preferences.sounds.toggle() })
         menu.addItem(.separator())
 
         // In every language at once, to be found by whoever can't read the current one.
