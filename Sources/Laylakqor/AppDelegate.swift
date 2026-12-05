@@ -248,6 +248,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refreshSnowfall()
     }
 
+    /// The garland hanging on a display, if one does.
+    func garland(on displayID: CGDirectDisplayID) -> Garland? { garlands[displayID] }
+
     private func hangGarlands() {
         let hangs = NewYear.garlandHangs(at: Date(), choice: Preferences.garlandChoice)
         let shown = hangs ? NSScreen.screens : []
