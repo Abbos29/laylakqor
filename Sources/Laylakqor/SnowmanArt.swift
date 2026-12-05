@@ -89,6 +89,27 @@ enum SnowmanArt {
         }
     }
 
+    /// A snowball in a thin ring with four ticks, outlined so it shows on white windows too.
+    static func drawSnowballCursor() {
+        let center = NSPoint(x: 14, y: 14)
+        let ring = NSBezierPath(ovalIn: NSRect(x: 2.5, y: 2.5, width: 23, height: 23))
+        for (width, color) in [(3.0, NSColor(srgbRed: 0.05, green: 0.12, blue: 0.35, alpha: 0.8)), (1.2, NSColor.white)] {
+            color.setStroke()
+            ring.lineWidth = width
+            ring.stroke()
+            for (dx, dy) in [(0.0, 1.0), (0, -1), (1, 0), (-1, 0)] {
+                let tick = NSBezierPath()
+                tick.move(to: NSPoint(x: center.x + dx * 9, y: center.y + dy * 9))
+                tick.line(to: NSPoint(x: center.x + dx * 13, y: center.y + dy * 13))
+                tick.lineWidth = width
+                tick.stroke()
+            }
+        }
+        NSColor(srgbRed: 0.05, green: 0.12, blue: 0.35, alpha: 0.8).setFill()
+        NSBezierPath(ovalIn: NSRect(x: 8.2, y: 8.2, width: 11.6, height: 11.6)).fill()
+        snowball(center: center, radius: 5.2)
+    }
+
     /// A ball of packed snow, bright toward the upper left and blue-grey in its shade.
     private static func snowball(center: NSPoint, radius: CGFloat) {
         let ball = NSBezierPath(ovalIn: NSRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))

@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var focusTimer: Timer?
     private var midnightTimer: Timer?
     private var plowTimer: Timer?
+    private(set) var game: SnowballGame?
     private var garlands: [CGDirectDisplayID: Garland] = [:]
     private let countdown = Countdown()
 
@@ -65,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func syncScreens() {
         let current = NSScreen.screens
         let ids = Set(current.compactMap(\.displayID))
+        if let game, !ids.contains(game.screen.displayID) { game.abandon() }
         for gone in screens where !ids.contains(gone.displayID) { gone.close() }
         screens.removeAll { !ids.contains($0.displayID) }
 
@@ -191,6 +193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for window in screens.flatMap({ [$0.window, $0.dock.window] }) + garlands.values.map(\.window) {
             window.showsInScreenshots = Preferences.showInScreenshots
         }
+        game?.showsInScreenshots = Preferences.showInScreenshots
     }
 
     private func refreshStatus() {
@@ -251,9 +254,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// The snowplow comes to each display when its time has come, unless a session or the leaves keep it away.
     private func considerPlows() {
-        let allowed = Preferences.plow && mode == .snow && focus == nil
+        let allowed = Preferences.plow && mode == .snow && focus == nil && game == nil
         let now = Date()
         for snow in screens { snow.considerPlow(now: now, allowed: allowed) }
+    }
+
+    // MARK: - Snowballs
+
+    /// Snowballs need snow, and a focus session is no time for them.
+    static func offersSnowballs(mode: Mode, focusing: Bool) -> Bool {
+        mode == .snow && !focusing
+    }
+
+    /// A round against the snowman on the display the pointer is on.
+    func startGame() {
+        guard game == nil, Self.offersSnowballs(mode: mode, focusing: focus != nil) else { return }
+        let mouse = NSEvent.mouseLocation
+        guard let snow = screens.first(where: { $0.screen.frame.contains(mouse) }) ?? screens.first else { return }
+        let game = SnowballGame(screen: snow, garland: garland(on: snow.displayID)) { [weak self] in self?.game = nil }
+        self.game = game
+        game.start()
+    }
+
+    func endGame() {
+        game?.end()
     }
 
     // MARK: - Seasons

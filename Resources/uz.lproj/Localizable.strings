@@ -10,6 +10,12 @@
 "mode.navruz" = "Navroʻz";
 "focus.start" = "Fokus: 25 daqiqani boshlash";
 "focus.stop" = "Fokus: %d daqiqa qoldi. Toʻxtatish";
+"snowballs" = "Qorboʻron";
+"snowballs.stop" = "Qorboʻronni tugatish";
+"snowballs.score" = "Siz %1$d : %2$d Qorbola · %3$d:%4$02d";
+"snowballs.won" = "Siz yutdingiz!";
+"snowballs.lost" = "Qorbola yutdi";
+"snowballs.draw" = "Durang";
 "weather" = "Koʻchadagi ob-havo";
 "weather.off" = "Oʻchiq";
 "weather.other" = "Boshqa shahar…";
