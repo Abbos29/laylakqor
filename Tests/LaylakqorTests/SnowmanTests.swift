@@ -171,4 +171,12 @@ final class SnowmanTests: XCTestCase {
             }
         }
     }
+
+    func testHeKeepsStillOnceSettled() {
+        let (snowman, ground) = standing()
+        run(snowman, world(ground), seconds: 3)
+        XCTAssertFalse(snowman.isMoving)
+        sweep(snowman, ground, speed: 700)
+        XCTAssertTrue(snowman.isMoving)
+    }
 }

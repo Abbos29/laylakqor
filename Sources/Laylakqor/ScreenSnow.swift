@@ -31,6 +31,9 @@ final class ScreenSnow {
         )
         simulation.thaws = Preferences.meltSnow
         simulation.accumulates = Preferences.accumulate
+        simulation.snowmanWanted = Preferences.snowman
+        simulation.dockSide = Self.dockSide()
+        simulation.calm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let renderer: Renderer
         do {
             renderer = try Renderer(device: device, pixelFormat: .bgra8Unorm, simulation: simulation)
@@ -80,6 +83,7 @@ final class ScreenSnow {
 
     func fit(to screen: NSScreen) {
         self.screen = screen
+        simulation.dockSide = Self.dockSide()
         window.setFrame(screen.frame, display: true)
         dock.fit(to: screen)
         Renderer.fitDrawable(of: view)
@@ -87,6 +91,15 @@ final class ScreenSnow {
         light.invalidate()
         renderer.interactiveFrameRate = Self.interactiveFrameRate(of: screen)
         measure()
+    }
+
+    /// Where the Dock sits, as set in System Settings.
+    private static func dockSide() -> DockSide {
+        switch UserDefaults(suiteName: "com.apple.dock")?.string(forKey: "orientation") {
+        case "left": .left
+        case "right": .right
+        default: .bottom
+        }
     }
 
     private static func interactiveFrameRate(of screen: NSScreen) -> Int {

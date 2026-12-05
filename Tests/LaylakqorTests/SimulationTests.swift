@@ -87,4 +87,50 @@ final class SimulationTests: XCTestCase {
         run(snow, seconds: 12)
         XCTAssertEqual(snow.mode, .navruz)
     }
+
+    /// A snowman standing in heavy snow that doesn't melt.
+    private func snowmanInHeavySnow() -> SnowSimulation {
+        let snow = simulation(.heavy)
+        snow.thaws = false
+        snow.snowmanWanted = true
+        run(snow, seconds: 120)
+        return snow
+    }
+
+    func testASnowmanStandsInADeepDrift() {
+        let snow = snowmanInHeavySnow()
+        XCTAssertEqual(snow.snowman?.stage, .standing)
+    }
+
+    func testTheWindKnocksTheSnowmanOver() {
+        let snow = snowmanInHeavySnow()
+        snow.blowAway(direction: 1, calm: false)
+        run(snow, seconds: 1)
+        XCTAssertNotEqual(snow.snowman?.stage, .standing)
+    }
+
+    func testNoSnowmanAmongLeaves() {
+        let snow = simulation(.heavy)
+        snow.thaws = false
+        snow.snowmanWanted = true
+        snow.mode = .autumn
+        run(snow, seconds: 120)
+        XCTAssert(snow.snowman == nil || snow.snowman?.stage == .waiting)
+    }
+
+    func testAWindowHidesTheSnowman() {
+        let snow = snowmanInHeavySnow()
+        let body = snow.snowman!.bounds
+        snow.windowFrames = [body + SIMD4(-10, -10, 10, 10)]
+        run(snow, seconds: 2)
+        XCTAssertEqual(snow.snowman?.stage, .hiding)
+    }
+
+    func testNoJoltWhenMotionIsReduced() {
+        let snow = simulation(.steady)
+        snow.calm = true
+        snow.splat(at: SIMD2(200, 150), big: true)
+        run(snow, seconds: 0.1)
+        XCTAssertEqual(snow.shake, .zero)
+    }
 }
