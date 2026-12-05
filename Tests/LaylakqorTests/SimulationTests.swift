@@ -133,4 +133,42 @@ final class SimulationTests: XCTestCase {
         run(snow, seconds: 0.1)
         XCTAssertEqual(snow.shake, .zero)
     }
+
+    /// The drift's smoothed heights along the bottom of the screen, a column every 2 points.
+    private func columns(_ simulation: SnowSimulation) -> [Float] {
+        let capacity = simulation.columnCount
+        let heights = UnsafeMutablePointer<Float>.allocate(capacity: capacity)
+        defer { heights.deallocate() }
+        guard let ground = simulation.writeLayers(into: heights, capacity: capacity).first else { return [] }
+        return (0..<ground.count).map { heights[ground.offset + $0] }
+    }
+
+    func testThePlowClearsTheGround() {
+        let snow = simulation(.heavy)
+        snow.thaws = false
+        run(snow, seconds: 120)
+        let before = snow.groundAverage
+        XCTAssertGreaterThan(before, 8)
+        snow.snowfall = .off
+        snow.startPlow(direction: 1)
+        XCTAssertTrue(snow.isPlowing)
+        run(snow, seconds: 15)
+        XCTAssertFalse(snow.isPlowing)
+        XCTAssertLessThan(snow.groundAverage, before * 0.3)
+    }
+
+    func testThePlowPassesBehindTheSnowman() {
+        let snow = snowmanInHeavySnow()
+        snow.snowfall = .off
+        // The middle of his footing: its edges are walls of snow, which may slump a little into the cleared drift.
+        let x = snow.snowman!.x
+        let under = (0..<200).filter { abs(Float($0) * 2 + 1 - x) < Snowman.width / 4 }
+        let before = columns(snow)
+        snow.startPlow(direction: 1)
+        run(snow, seconds: 6)
+        let after = columns(snow)
+        // Untouched by the blade; a lump may land there, but nothing is scraped away.
+        for i in under { XCTAssertGreaterThan(after[i], before[i] - 0.5, "column \(i)") }
+        XCTAssertEqual(snow.snowman?.stage, .standing)
+    }
 }

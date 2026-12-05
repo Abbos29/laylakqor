@@ -41,6 +41,7 @@ enum Preferences {
     private static let languageKey = "language"
     private static let soundsKey = "sounds"
     private static let snowmanKey = "snowman"
+    private static let plowKey = "plow"
 
     static func registerDefaults() {
         let calm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -54,6 +55,7 @@ enum Preferences {
             halloweenKey: true,
             soundsKey: true,
             snowmanKey: true,
+            plowKey: true,
         ])
     }
 
@@ -108,6 +110,12 @@ enum Preferences {
     static var snowman: Bool {
         get { defaults.bool(forKey: snowmanKey) }
         set { defaults.set(newValue, forKey: snowmanKey) }
+    }
+
+    /// Whether the snowplow comes now and then, and at the end of a focus session.
+    static var plow: Bool {
+        get { defaults.bool(forKey: plowKey) }
+        set { defaults.set(newValue, forKey: plowKey) }
     }
 
     static var halloween: Bool {

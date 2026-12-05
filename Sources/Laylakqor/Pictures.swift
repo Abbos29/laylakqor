@@ -13,6 +13,13 @@ enum Picture: Int, CaseIterable {
     case twig
     /// A black Chust doppi with four white almond motifs.
     case doppi
+    /// The snowplow from the side, facing right: an orange municipal truck with its blade.
+    case plowBody
+    case plowWheel
+    /// The amber light on its cab, glowing.
+    case beacon
+    /// The snow its blade pushes ahead.
+    case ridge
 }
 
 /// One picture placed on the screen: `pivot`, a share of its width and height from its bottom left, lands on `position`,
@@ -48,6 +55,10 @@ enum Pictures {
         case .coal: CGSize(width: 5, height: 5)
         case .twig: CGSize(width: 30, height: 10)
         case .doppi: CGSize(width: 26, height: 12)
+        case .plowBody: CGSize(width: 92, height: 40)
+        case .plowWheel: CGSize(width: 14, height: 14)
+        case .beacon: CGSize(width: 14, height: 14)
+        case .ridge: CGSize(width: 34, height: 24)
         }
     }
 
@@ -70,6 +81,10 @@ enum Pictures {
         case .coal: SnowmanArt.drawCoal(in: NSRect(origin: .zero, size: size))
         case .twig: SnowmanArt.drawTwig()
         case .doppi: SnowmanArt.drawDoppi()
+        case .plowBody: PlowArt.drawBody()
+        case .plowWheel: PlowArt.drawWheel()
+        case .beacon: PlowArt.drawBeacon()
+        case .ridge: PlowArt.drawRidge()
         }
         return context
     }

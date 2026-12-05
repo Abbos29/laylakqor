@@ -40,7 +40,9 @@ enum FocusEnd: Equatable {
 }
 
 /// One pass of the snowplow along the bottom of the screen. Its blade scrapes the drift down to a tenth and pushes what
-/// it takes ahead of it as a ridge, which spills over its top in lumps and goes off the far edge of the screen.
+/// it takes ahead of it as a ridge. What the ridge can't hold is thrown aside, off the street, with a little ahead in
+/// lumps; the ridge goes off the far edge of the screen. The ridge is held apart from the drift, so the drift's own
+/// settling doesn't pull it back under the truck.
 final class Plow {
     static let speed: Float = 150
     static let length: Float = 90
@@ -49,14 +51,14 @@ final class Plow {
     static let blade: Float = 24
     /// The share of the drift the blade leaves.
     static let leftBehind: Float = 0.1
-    /// How far ahead of the blade the ridge reaches.
-    private static let ridge: Float = 20
+    /// The most snow the ridge holds before it spills, in square points.
+    static let ridgeRoom: Float = 400
 
     /// +1 from left to right.
     let direction: Float
     /// Where the blade's edge is.
     private(set) var front: Float
-    /// The snow in the ridge; it lies on the drift ahead of the blade.
+    /// The snow in the ridge ahead of the blade.
     private(set) var carried: Float = 0
     /// The snow pushed off the screen.
     private(set) var removed: Float = 0
@@ -64,9 +66,9 @@ final class Plow {
     private(set) var travelled: Float = 0
 
     private let screenWidth: Float
-    /// The ridge as laid on the drift: how much each column got, to be lifted again before the next scrape.
-    private var ridgeLaid: [(column: Int, height: Float)] = []
     private var puffs: Float = 0
+    /// The drift as it was before the pass: the blade leaves a tenth of that, not of what it heaped up itself.
+    private var before: [Float]?
 
     init(direction: Float, screenWidth: Float) {
         self.direction = direction < 0 ? -1 : 1
@@ -78,7 +80,7 @@ final class Plow {
     func step(dt: Float, ground: SnowLayer, spare: ClosedRange<Float>?, effects: SnowEffects) -> Bool {
         // A long pause, as after sleep, is taken as a short step.
         let dt = min(dt, 0.1)
-        liftRidge(from: ground)
+        if before == nil { before = ground.heights }
         let from = front
         front += direction * Self.speed * dt
         travelled += Self.speed * dt
@@ -87,15 +89,16 @@ final class Plow {
             let x = ground.centerX(i)
             guard x >= low, x < high, !(spare?.contains(x) ?? false) else { continue }
             let height = ground.heights[i]
-            carried += height * (1 - Self.leftBehind) * ground.columnWidth
-            ground.set(i, height * Self.leftBehind)
+            let keep = min(height, (before?[i] ?? height) * Self.leftBehind)
+            carried += (height - keep) * ground.columnWidth
+            ground.set(i, keep)
         }
         let past = direction > 0 ? front >= screenWidth : front <= 0
         if past {
             removed += carried
             carried = 0
         } else {
-            layRidge(on: ground, effects: effects)
+            spill(effects)
         }
         puffs += dt * 14
         if puffs >= 1, carried > 0 {
@@ -106,29 +109,28 @@ final class Plow {
         return direction > 0 ? tail < screenWidth : tail > 0
     }
 
-    /// The ridge lies on the columns just ahead of the blade, highest at it; what would rise over the blade spills ahead
-    /// in lumps.
-    private func layRidge(on ground: SnowLayer, effects: SnowEffects) {
-        let columns = (0..<ground.count).compactMap { i -> (Int, Float)? in
-            let ahead = (ground.centerX(i) - front) * direction
-            guard ahead >= 0, ahead < Self.ridge else { return nil }
-            return (i, 1 - ahead / Self.ridge)
-        }
-        let room = columns.reduce(Float(0)) { $0 + $1.1 } * Self.blade * ground.columnWidth
-        guard room > 0 else { return }
-        while carried > room {
-            let lump = min(carried - room, Float.random(in: 4...10))
-            carried -= lump
-            effects.fling(lump, at: SIMD2(front + direction * 6, Self.blade + 2),
-                          velocity: SIMD2(direction * Float.random(in: 160...320), Float.random(in: 120...260)))
-        }
-        let share = carried / room
-        ridgeLaid = columns.map { ($0.0, $0.1 * Self.blade * share) }
-        for (i, height) in ridgeLaid { ground.set(i, ground.heights[i] + height) }
+    /// The column right ahead of the blade, which holds the drift still to be cleared; nil before it reaches the screen.
+    func bladeColumn(on ground: SnowLayer) -> Int? {
+        ground.index(at: front + direction * ground.columnWidth * 0.5)
     }
 
-    private func liftRidge(from ground: SnowLayer) {
-        for (i, height) in ridgeLaid { ground.set(i, ground.heights[i] - height) }
-        ridgeLaid = []
+    /// What would rise over the blade is thrown off it: most of it aside, off the street and out of the picture, in a
+    /// plume of powder, and a fifth ahead in lumps, onto the drift still to be cleared.
+    private func spill(_ effects: SnowEffects) {
+        guard carried > Self.ridgeRoom else { return }
+        let excess = carried - Self.ridgeRoom
+        carried = Self.ridgeRoom
+        var ahead = excess * 0.2
+        removed += excess - ahead
+        while ahead > 0 {
+            let lump = min(ahead, Float.random(in: 4...10))
+            ahead -= lump
+            effects.fling(lump, at: SIMD2(front + direction * 6, Self.blade + 2),
+                          velocity: SIMD2(direction * Float.random(in: 250...650), Float.random(in: 150...450)))
+        }
+        for _ in 0..<min(4, Int(excess / 20) + 1) {
+            effects.powder(at: SIMD2(front + direction * Float.random(in: 0...10), Self.blade * Float.random(in: 0.6...1.2)),
+                           velocity: SIMD2(direction * Float.random(in: -60...220), Float.random(in: 120...320)))
+        }
     }
 }
