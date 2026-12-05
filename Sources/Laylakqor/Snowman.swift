@@ -62,6 +62,8 @@ final class Snowman {
     private(set) var wobble: Float = 0
     /// His arm up in a wave, from 0 to 1.
     private(set) var wave: Float = 0
+    /// The to and fro of his arm while it waves, from -1 to 1.
+    private(set) var waveSwing: Float = 0
     /// Toward the cursor from his head, at most 1 long.
     private(set) var gaze = SIMD2<Float>(0, 0)
     /// How high he jumps for joy, in points.
@@ -90,7 +92,14 @@ final class Snowman {
     /// Anything about him changing that needs drawing; once he stands still, the screen can rest.
     var isMoving: Bool {
         [.rising, .hiding, .slumping].contains(stage) || abs(wobble) > 0.002 || abs(spin) > 0.02 || wave > 0 || hop > 0
-            || throwAt != nil || hat != .onHead
+            || throwAt != nil || hatMoving
+    }
+
+    private var hatMoving: Bool {
+        switch hat {
+        case .flying, .returning: true
+        case .onHead, .lying: false
+        }
     }
 
     /// Left, bottom, right and top of him on the screen.
@@ -172,6 +181,7 @@ final class Snowman {
         hop = sinceHop < 0.4 ? 14 * sin(sinceHop / 0.4 * .pi) : 0
         let sinceWave = clock - wavedAt
         wave = sinceWave < 1.6 ? sin(min(1, sinceWave / 0.3) * .pi / 2) * (sinceWave > 1.3 ? (1.6 - sinceWave) / 0.3 : 1) : 0
+        waveSwing = wave > 0 ? sin(sinceWave * 14) : 0
     }
 
     /// The wind takes him apart and carries his snow off.
@@ -238,7 +248,8 @@ final class Snowman {
         gaze = length > 1 ? toCursor / max(length, 60) : .zero
         let middle = SIMD2(x, base + Self.height / 2)
         if simd_distance(cursor, middle) < Self.height * 1.5, clock - wavedAt >= Self.waveGap { wavedAt = clock }
-        guard let last = world.lastCursor, dt > 0 else { return }
+        // A jump of more than 400 points between frames is the cursor first seen or come from another display, not a swipe.
+        guard let last = world.lastCursor, dt > 0, simd_distance(cursor, last) <= 400 else { return }
         let speed = simd_distance(cursor, last) / dt
         guard speed >= Self.pokeSpeed, crosses(from: last, to: cursor), clock - (pokes.last ?? -.infinity) > 0.5 else { return }
         // A quick swipe through him.

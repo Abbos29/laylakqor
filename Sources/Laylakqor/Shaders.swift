@@ -624,4 +624,42 @@ fragment float4 pumpkinFragment(PumpkinOut in [[stage_in]], texture2d<float> she
     float halo = u.lantern.w * 0.3 * flame * exp(-dot(d, d));
     return color + float4(candle * halo, halo) * (1.0 - color.a);
 }
+
+struct PictureUniforms {
+    float2 position;
+    float2 size;
+    float2 pivot;
+    float angle;
+    float flip;
+    float alpha;
+    float lit;
+};
+
+struct PictureOut {
+    float4 position [[position]];
+    float2 uv;
+};
+
+/// A picture turned about its pivot, which lands on its position; mirrored, it is mirrored about the pivot.
+vertex PictureOut pictureVertex(uint vid [[vertex_id]], constant PictureUniforms &p [[buffer(0)]], constant Uniforms &u [[buffer(1)]]) {
+    float2 corner = float2(float(vid & 1), float(vid >> 1));
+    float2 local = (corner - p.pivot) * p.size;
+    local.x *= p.flip;
+    float c = cos(p.angle), s = sin(p.angle);
+    float2 world = p.position + float2(local.x * c - local.y * s, local.x * s + local.y * c);
+    PictureOut out;
+    out.position = float4((world + u.shake.xy) / u.viewSize * 2.0 - 1.0, 0.0, 1.0);
+    out.uv = float2(corner.x, 1.0 - corner.y);
+    return out;
+}
+
+/// Snow takes the scene's light fully, as the drift does, with its rim; coal, twigs and cloth only half.
+fragment float4 pictureFragment(PictureOut in [[stage_in]], texture2d<float> picture [[texture(0)]],
+                                constant PictureUniforms &p [[buffer(0)]], constant Uniforms &u [[buffer(1)]]) {
+    constexpr sampler smooth(filter::linear, mip_filter::linear, address::clamp_to_zero);
+    float4 color = picture.sample(smooth, in.uv);
+    color.rgb *= mix(float3(1.0), u.light.rgb, p.lit);
+    color.rgb = mix(color.rgb, u.rim.rgb * color.a, u.rim.a * 0.25 * step(0.75, p.lit));
+    return color * p.alpha;
+}
 """

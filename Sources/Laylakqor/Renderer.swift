@@ -64,6 +64,9 @@ final class Renderer: NSObject, MTKViewDelegate {
     private let pilePipeline: MTLRenderPipelineState
     private let signPipeline: MTLRenderPipelineState
     private let pumpkinPipeline: MTLRenderPipelineState
+    private let picturePipeline: MTLRenderPipelineState
+    /// Each picture, drawn the first time it is needed.
+    private var pictureTextures: [Picture: MTLTexture] = [:]
     /// The pumpkin's shell and its face, drawn the first time it is needed.
     private var pumpkinPictures: (shell: MTLTexture, face: MTLTexture)?
     /// Each caption's sign, drawn the first time a ghost holds it up, and its size in points.
@@ -107,6 +110,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         self.pilePipeline = try pipeline("pileVertex", "pileFragment")
         self.signPipeline = try pipeline("signVertex", "signFragment")
         self.pumpkinPipeline = try pipeline("pumpkinVertex", "pumpkinFragment")
+        self.picturePipeline = try pipeline("pictureVertex", "pictureFragment")
         super.init()
     }
 
@@ -205,7 +209,7 @@ final class Renderer: NSObject, MTKViewDelegate {
         if view.preferredFramesPerSecond != pace { view.preferredFramesPerSecond = pace }
         idleFrames = changed || lanternMoved ? 0 : idleFrames + 1
         // A still pile only needs a slow refresh for its glints.
-        guard changed || lanternMoved || ((simulation.hasSnow || !simulation.pumpkins.isEmpty) && idleFrames % 2 == 0) else { return }
+        guard changed || lanternMoved || ((simulation.hasSnow || !simulation.pumpkins.isEmpty || !simulation.pictures.isEmpty) && idleFrames % 2 == 0) else { return }
 
         semaphore.wait()
         guard let pass = view.currentRenderPassDescriptor,
@@ -266,6 +270,8 @@ final class Renderer: NSObject, MTKViewDelegate {
         if candles.count > 2 { uniforms.pumpkins.2 = candles[2] }
         let uniformsLength = MemoryLayout<Uniforms>.stride
 
+        // Behind the drift, which covers his feet.
+        drawPictures(simulation.pictures, with: encoder, uniforms: uniforms)
         drawPumpkins(pumpkins, with: encoder, uniforms: uniforms)
         drawPiles(piles.filter { !$0.isDock }, with: encoder, uniforms: uniforms, heights: heightBuffer)
         drawSigns(simulation.signs, with: encoder, uniforms: uniforms)
@@ -354,6 +360,40 @@ final class Renderer: NSObject, MTKViewDelegate {
             encoder.setFragmentBytes(&shape, length: MemoryLayout<PumpkinUniforms>.stride, index: 0)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         }
+    }
+
+    private func drawPictures(_ pictures: [PictureSprite], with encoder: MTLRenderCommandEncoder, uniforms: Uniforms) {
+        guard !pictures.isEmpty else { return }
+        var uniforms = uniforms
+        encoder.setRenderPipelineState(picturePipeline)
+        encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
+        for sprite in pictures {
+            guard let texture = pictureTexture(sprite.picture) else { continue }
+            var shape = PictureUniforms(position: sprite.position, size: sprite.size, pivot: sprite.pivot, angle: sprite.angle,
+                                        flip: sprite.flip ? -1 : 1, alpha: sprite.alpha, lit: sprite.lit)
+            encoder.setVertexBytes(&shape, length: MemoryLayout<PictureUniforms>.stride, index: 0)
+            encoder.setFragmentBytes(&shape, length: MemoryLayout<PictureUniforms>.stride, index: 0)
+            encoder.setFragmentTexture(texture, index: 0)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        }
+    }
+
+    /// Drawn at three pixels a point and mipmapped, so they stay crisp on Retina and don't shimmer when turned.
+    private func pictureTexture(_ picture: Picture) -> MTLTexture? {
+        if let texture = pictureTextures[picture] { return texture }
+        guard let context = Pictures.draw(picture, scale: 3), let data = context.data else { return nil }
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: context.width, height: context.height, mipmapped: true)
+        descriptor.usage = .shaderRead
+        guard let texture = device.makeTexture(descriptor: descriptor),
+              let commandBuffer = queue.makeCommandBuffer(), let blit = commandBuffer.makeBlitCommandEncoder() else { return nil }
+        texture.replace(region: MTLRegionMake2D(0, 0, context.width, context.height), mipmapLevel: 0, withBytes: data, bytesPerRow: context.bytesPerRow)
+        blit.generateMipmaps(for: texture)
+        blit.endEncoding()
+        commandBuffer.commit()
+        commandBuffer.waitUntilCompleted()
+        pictureTextures[picture] = texture
+        return texture
     }
 
     /// Drawn large and mipmapped: the pumpkins are shown at a fraction of that, and smaller ones would shimmer.
