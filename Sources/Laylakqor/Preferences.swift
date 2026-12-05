@@ -40,6 +40,7 @@ enum Preferences {
     private static let placeKey = "place"
     private static let languageKey = "language"
     private static let soundsKey = "sounds"
+    private static let snowmanKey = "snowman"
 
     static func registerDefaults() {
         let calm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -52,6 +53,7 @@ enum Preferences {
             showInScreenshotsKey: false,
             halloweenKey: true,
             soundsKey: true,
+            snowmanKey: true,
         ])
     }
 
@@ -100,6 +102,12 @@ enum Preferences {
     static var sounds: Bool {
         get { defaults.bool(forKey: soundsKey) }
         set { defaults.set(newValue, forKey: soundsKey) }
+    }
+
+    /// Whether a snowman is built in the corner while it snows.
+    static var snowman: Bool {
+        get { defaults.bool(forKey: snowmanKey) }
+        set { defaults.set(newValue, forKey: snowmanKey) }
     }
 
     static var halloween: Bool {

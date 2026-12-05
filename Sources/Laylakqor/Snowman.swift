@@ -87,6 +87,12 @@ final class Snowman {
 
     var hatOn: Bool { hat == .onHead }
 
+    /// Anything about him changing that needs drawing; once he stands still, the screen can rest.
+    var isMoving: Bool {
+        [.rising, .hiding, .slumping].contains(stage) || abs(wobble) > 0.002 || abs(spin) > 0.02 || wave > 0 || hop > 0
+            || throwAt != nil || hat != .onHead
+    }
+
     /// Left, bottom, right and top of him on the screen.
     var bounds: SIMD4<Float> {
         SIMD4(x - Self.width / 2, base + hop, x + Self.width / 2, base + hop + Self.height * form)

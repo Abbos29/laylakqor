@@ -64,6 +64,9 @@ extension AppDelegate: NSMenuDelegate {
         menu.addItem(ActionItem(tr("windows.\(mode)"), on: Preferences.snowOnWindows) { [unowned self] in toggleSnowOnWindows() })
         let lies = screens.contains { $0.simulation.hasSnow || $0.simulation.spriteCount > 0 }
         menu.addItem(ActionItem(tr("clear.\(mode)"), enabled: lies) { [unowned self] in blowAway() })
+        if self.mode == .snow {
+            menu.addItem(ActionItem(tr("snowman"), on: Preferences.snowman) { [unowned self] in toggleSnowman() })
+        }
         menu.addItem(.separator())
 
         menu.addItem(ActionItem(tr("behind"), on: Preferences.behindWindows) { [unowned self] in toggleBehindWindows() })

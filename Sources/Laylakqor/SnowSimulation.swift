@@ -425,6 +425,7 @@ final class SnowSimulation {
 
     /// How far the whole scene is jolted, as if the screen it is on had been hit by a snowball.
     var shake: SIMD2<Float> {
+        guard !calm else { return .zero }
         let since = Float(clock - hitAt)
         guard since < 0.5 else { return .zero }
         let amount = 7 * exp(-since * 9)
@@ -481,6 +482,17 @@ final class SnowSimulation {
     private var pumpkinsMoved = false
     /// The app windows on the screen, left, bottom, right, top: a pumpkin hides from any that covers it.
     var windowFrames: [SIMD4<Float>] = []
+    /// Whether a snowman is wanted; he stands only while snow falls, not leaves or petals.
+    var snowmanWanted = false {
+        didSet { stirred() }
+    }
+    /// Where the Dock is, so the snowman stands away from it.
+    var dockSide = DockSide.bottom
+    /// Motion is reduced: snowballs don't jolt the screen.
+    var calm = false
+    private(set) var snowman: Snowman?
+    private var snowmanCursor: SIMD2<Float>?
+    private var snowmanStirred = false
 
     init(width: Float, height: Float, snowfall: Snowfall) {
         self.width = width
@@ -505,7 +517,7 @@ final class SnowSimulation {
     var isEmpty: Bool {
         falling == .off && !halloween && flakes.isEmpty && grains.isEmpty && motes.isEmpty && ghosts.isEmpty
             && fallingSigns.isEmpty && snowballs.isEmpty && gust == nil && dormant.isEmpty && parking.isEmpty && lying.isEmpty && nextMode == nil
-            && !layers.contains { $0.top > 0 }
+            && !layers.contains { $0.top > 0 } && (snowman.map { $0.form == 0 && !$0.isMoving } ?? true)
     }
     var spriteCount: Int { lying.count + flakes.count + grains.count + motes.count + ghosts.count * 2 + snowballs.count }
     /// Floats the renderer needs per frame: each layer's surface and bed.
@@ -539,6 +551,7 @@ final class SnowSimulation {
         advanceMotes(dt: dt)
         haunt(dt: dt)
         settle(dt: dt)
+        tendSnowman(dt: dt)
         showFocus(dt: dt)
         tendLeaves(dt: dt)
         if let next = nextMode, gust == nil, grains.isEmpty || clock - switchedAt > 6 {
@@ -563,8 +576,9 @@ final class SnowSimulation {
         } else {
             pace = .calm
         }
-        let changed = wasMoving || !flakes.isEmpty || !grains.isEmpty || !motes.isEmpty || !ghosts.isEmpty || !fallingSigns.isEmpty || !snowballs.isEmpty || heightsChanged || windowsChanged || pumpkinsMoved || restyled
+        let changed = wasMoving || !flakes.isEmpty || !grains.isEmpty || !motes.isEmpty || !ghosts.isEmpty || !fallingSigns.isEmpty || !snowballs.isEmpty || heightsChanged || windowsChanged || pumpkinsMoved || restyled || snowmanStirred
         restyled = false
+        snowmanStirred = false
         windowsChanged = false
         pumpkinsMoved = false
         return changed
@@ -716,13 +730,18 @@ final class SnowSimulation {
 
     // MARK: - Pumpkins
 
+    /// The windows and the Dock: what stands at the bottom of the screen hides from them.
+    func covers() -> [SIMD4<Float>] {
+        let reach: Float = 24
+        let dock = layers.first(where: \.isDock).map { SIMD4($0.base.x - reach, 0, $0.base.x + $0.width + reach, $0.base.y + reach) }
+        return windowFrames + (dock.map { [$0] } ?? [])
+    }
+
     /// Each pumpkin sits on the drift under it, sunk into it a little under half its height, or on the bottom of the
     /// screen while the snow there is shallower than that; it eases up and down as the drift grows and is swept.
     /// They belong to the desktop: one a window or the Dock covers sinks below the screen's edge until it moves off it.
     private func settlePumpkins(dt: Float) {
-        let reach: Float = 24
-        let dock = layers.first(where: \.isDock).map { SIMD4($0.base.x - reach, 0, $0.base.x + $0.width + reach, $0.base.y + reach) }
-        let covers = windowFrames + (dock.map { [$0] } ?? [])
+        let covers = covers()
         let settled = pumpkinBottoms.isEmpty
         if settled { pumpkinBottoms = Array(repeating: 0, count: pumpkinSpots.count) }
         for (k, spot) in pumpkinSpots.enumerated() {
@@ -1919,15 +1938,15 @@ final class SnowSimulation {
 
     /// A snowball smacking into the screen: the scene jolts, the snowfall around is blown back, and the snow
     /// flattens against the glass and clings there a moment, crumbling from its edge, while the rest flies apart.
-    private func shatter(at point: SIMD2<Float>) {
-        hitAt = clock
-        for i in flakes.indices {
+    private func shatter(at point: SIMD2<Float>, size: Float = 1) {
+        if size >= 1 { hitAt = clock }
+        for i in flakes.indices where size >= 1 {
             let away = flakes[i].position - point
             let distance = simd_length(away)
             if distance > 1, distance < 300 { flakes[i].velocity += away / distance * (1 - distance / 300) * 900 }
         }
-        let reach: Float = 65
-        for _ in 0..<360 where grains.count < maxGrains {
+        let reach: Float = 65 * size
+        for _ in 0..<Int(360 * size * size + 0.5) where grains.count < maxGrains {
             let angle = random.range(0, 2 * .pi)
             let out = sqrt(random.next())
             let ragged = 1 + 0.18 * sin(angle * 5 + 1.3) + 0.1 * sin(angle * 9)
@@ -1939,7 +1958,7 @@ final class SnowSimulation {
                 stuck: 0.5 + (1 - out) * 1.6 + random.range(0, 0.4)
             ))
         }
-        for _ in 0..<90 where grains.count < maxGrains {
+        for _ in 0..<Int(90 * size + 0.5) where grains.count < maxGrains {
             let angle = random.range(0, 2 * .pi)
             let direction = SIMD2(cos(angle), sin(angle))
             grains.append(Grain(
@@ -1949,11 +1968,11 @@ final class SnowSimulation {
                 size: random.range(1.4, 3.2)
             ))
         }
-        for _ in 0..<5 {
+        for _ in 0..<Int(5 * size + 0.5) {
             let angle = random.range(0, 2 * .pi)
             throwLump(random.range(6, 12), at: point + SIMD2(cos(angle), sin(angle)) * reach * 0.8, velocity: SIMD2(cos(angle), sin(angle)) * random.range(150, 350) + SIMD2(0, 150))
         }
-        for _ in 0..<24 where motes.count < maxMotes {
+        for _ in 0..<Int(24 * size + 0.5) where motes.count < maxMotes {
             let angle = random.range(0, 2 * .pi)
             let direction = SIMD2(cos(angle), sin(angle))
             motes.append(Mote(
@@ -2178,6 +2197,7 @@ final class SnowSimulation {
     /// or, `calm`, it melts away where it lies.
     func blowAway(direction: Float, calm: Bool) {
         gust = (clock, direction < 0 ? -1 : 1, calm)
+        snowman?.knockOver(direction: direction < 0 ? -1 : 1, effects: self)
         // Snow kept for windows on other Spaces goes too, out of sight.
         dormant.removeAll()
         for entry in parking {
@@ -2618,4 +2638,66 @@ private func smoothDamp(_ current: inout SIMD2<Float>, _ velocity: inout SIMD2<F
 private func smoothstep(_ edge0: Float, _ edge1: Float, _ x: Float) -> Float {
     let t = min(max((x - edge0) / (edge1 - edge0), 0), 1)
     return t * t * (3 - 2 * t)
+}
+
+// MARK: - Snowman
+
+extension SnowSimulation: SnowEffects {
+    func fling(_ area: Float, at position: SIMD2<Float>, velocity: SIMD2<Float>) {
+        release(area, at: position, velocity: velocity)
+    }
+
+    func powder(at position: SIMD2<Float>, velocity: SIMD2<Float>) {
+        guard motes.count < maxMotes else { return }
+        motes.append(Mote(position: position, velocity: velocity, size: random.range(8, 16), alpha: random.range(0.08, 0.15), life: random.range(0.6, 1.3)))
+    }
+
+    /// A snowball bursting against the glass; a small one, thrown away from the viewer, doesn't jolt the screen.
+    func splat(at point: SIMD2<Float>, big: Bool) {
+        shatter(at: point, size: big ? 1 : 0.4)
+        stirred()
+    }
+
+    /// The snowman made at once from fresh snow, for a game of snowballs, or to preview him.
+    func buildSnowman() {
+        guard snowmanWanted, mode == .snow, nextMode == nil else { return }
+        if snowman == nil { snowman = Snowman(x: snowmanSpot()) }
+        snowman?.buildNow()
+        stirred()
+    }
+
+    private func snowmanSpot() -> Float {
+        let pumpkins = halloween ? pumpkinSpots.map { spot -> ClosedRange<Float> in
+            let x = pumpkinX(spot.inset)
+            return (x - spot.width / 2)...(x + spot.width / 2)
+        } : []
+        return Snowman.spot(width: width, dock: dockSide, pumpkins: pumpkins)
+    }
+
+    fileprivate func tendSnowman(dt: Float) {
+        guard snowmanWanted, mode == .snow, nextMode == nil else {
+            // Turned off, or leaves to come: he goes with the wind.
+            if let snowman, snowman.form > 0 { snowman.knockOver(direction: gust?.direction ?? 1, effects: self) }
+            if let snowman, !snowman.isMoving { self.snowman = nil }
+            snowman?.step(dt: dt, in: surroundings(of: snowman!), effects: self)
+            return
+        }
+        let spot = snowmanSpot()
+        if let snowman, snowman.x != spot, snowman.stage == .waiting, !snowman.isMoving { self.snowman = nil }
+        let snowman = snowman ?? Snowman(x: spot)
+        self.snowman = snowman
+        let gaze = snowman.gaze
+        snowman.step(dt: dt, in: surroundings(of: snowman), effects: self)
+        snowmanCursor = cursor
+        if snowman.isMoving || simd_distance(gaze, snowman.gaze) > 0.01 { snowmanStirred = true }
+    }
+
+    private func surroundings(of snowman: Snowman) -> Snowman.Surroundings {
+        let body = SIMD4(snowman.x - Snowman.width / 2, snowman.base, snowman.x + Snowman.width / 2, snowman.base + Snowman.height)
+        let covered = covers().contains { $0.x < body.z && $0.z > body.x && $0.y < body.w && $0.w > body.y }
+        return Snowman.Surroundings(
+            ground: ground, cursor: cursor, lastCursor: snowmanCursor, covered: covered,
+            focus: focus != nil, snowing: falling != .off, thaws: thaws, screen: SIMD2(width, height)
+        )
+    }
 }

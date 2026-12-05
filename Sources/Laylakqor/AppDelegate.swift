@@ -46,6 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         weather.place = Preferences.place
         refreshSeasons()
         refreshSnowfall()
+        // Lets the snowman be seen at once: defaults write io.github.abbos29.Laylakqor previewSnowman -bool true
+        if UserDefaults.standard.bool(forKey: "previewSnowman") { screens.forEach { $0.simulation.buildSnowman() } }
         seasonTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.refreshSeasons() }
         observeSystem()
         if snowfallHeld {
@@ -163,6 +165,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func toggleMelt() {
         Preferences.meltSnow.toggle()
         for snow in screens { snow.simulation.thaws = Preferences.meltSnow }
+    }
+
+    func toggleSnowman() {
+        Preferences.snowman.toggle()
+        for snow in screens { snow.simulation.snowmanWanted = Preferences.snowman }
     }
 
     func toggleSnowOnWindows() {
