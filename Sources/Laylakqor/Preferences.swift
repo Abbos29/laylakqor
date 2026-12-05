@@ -34,7 +34,7 @@ enum Preferences {
     private static let welcomedKey = "welcomed"
     private static let showInScreenshotsKey = "showInScreenshots"
     private static let halloweenKey = "halloween"
-    private static let garlandKey = "garland"
+    private static let garlandChoiceKey = "garlandChoice"
     private static let modeKey = "mode"
     private static let skippedNavruzKey = "skippedNavruz"
     private static let placeKey = "place"
@@ -51,7 +51,6 @@ enum Preferences {
             snowOnWindowsKey: true,
             showInScreenshotsKey: false,
             halloweenKey: true,
-            garlandKey: true,
             soundsKey: true,
         ])
     }
@@ -108,9 +107,10 @@ enum Preferences {
         set { defaults.set(newValue, forKey: halloweenKey) }
     }
 
-    static var garland: Bool {
-        get { defaults.bool(forKey: garlandKey) }
-        set { defaults.set(newValue, forKey: garlandKey) }
+    /// The garland turned on or off in the menu this season; nil leaves it to the dates.
+    static var garlandChoice: GarlandChoice? {
+        get { defaults.data(forKey: garlandChoiceKey).flatMap { try? JSONDecoder().decode(GarlandChoice.self, from: $0) } }
+        set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: garlandChoiceKey) }
     }
 
     static var mode: ModeChoice {
