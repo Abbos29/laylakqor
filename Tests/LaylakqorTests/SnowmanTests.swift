@@ -179,4 +179,15 @@ final class SnowmanTests: XCTestCase {
         sweep(snowman, ground, speed: 700)
         XCTAssertTrue(snowman.isMoving)
     }
+
+    /// The cursor first seen, or come over from another display, jumps: that is no swipe.
+    func testAJumpingCursorDoesntPokeHim() {
+        let (snowman, ground) = standing()
+        let y = (snowman.bounds.y + snowman.bounds.w) / 2
+        var jump = world(ground)
+        jump.lastCursor = SIMD2(-10_000, y)
+        jump.cursor = SIMD2(snowman.x + 300, y)
+        snowman.step(dt: 0.05, in: jump, effects: effects)
+        XCTAssertTrue(snowman.hatOn)
+    }
 }

@@ -692,6 +692,11 @@ final class SnowSimulation {
         return count
     }
 
+    /// The snowman's pictures.
+    var pictures: [PictureSprite] {
+        snowman?.pictures ?? []
+    }
+
     var signs: [SignSprite] {
         ghosts.compactMap(sign(of:)) + fallingSigns.map(\.sign)
     }
