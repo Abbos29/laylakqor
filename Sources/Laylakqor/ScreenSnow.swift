@@ -14,6 +14,10 @@ final class ScreenSnow {
     private(set) var screen: NSScreen
     /// Awake and showing; at rest with nothing to draw, the view may still be paused.
     private var active = true
+    /// When the snowplow comes next; to see it sooner: defaults write io.github.abbos29.Laylakqor plowEvery -float 20
+    private(set) var plowSchedule = PlowSchedule(from: Date(), every: UserDefaults.standard.object(forKey: "plowEvery") as? Double)
+    /// Each pass goes the other way.
+    private var plowDirection: Float = 1
     var halloween = false {
         didSet {
             light.halloween = halloween
@@ -126,6 +130,19 @@ final class ScreenSnow {
         Renderer.fitDrawable(of: view)
         view.isPaused = false
         renderer.resetClock()
+    }
+
+    /// Sends the snowplow if it is due and the drift is worth clearing.
+    func considerPlow(now: Date, allowed: Bool) {
+        guard allowed, !simulation.isBusy, plowSchedule.isDue(at: now, drift: simulation.groundAverage) else { return }
+        sendPlow(at: now)
+    }
+
+    /// Sends the snowplow now, as at the end of a focus session.
+    func sendPlow(at now: Date = Date()) {
+        simulation.startPlow(direction: plowDirection)
+        plowDirection = -plowDirection
+        plowSchedule.passed(at: now)
     }
 
     func dropWindowSnow() {

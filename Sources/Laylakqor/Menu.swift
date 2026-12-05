@@ -38,7 +38,7 @@ extension AppDelegate: NSMenuDelegate {
         })
         let now = Date()
         if let focus {
-            menu.addItem(ActionItem(tr("focus.stop", focus.minutesLeft(at: now)), on: true) { [unowned self] in stopFocus() })
+            menu.addItem(ActionItem(tr("focus.stop", focus.minutesLeft(at: now)), on: true) { [unowned self] in stopFocus(completed: false) })
         } else {
             menu.addItem(ActionItem(tr("focus.start")) { [unowned self] in startFocus() })
         }
@@ -66,6 +66,7 @@ extension AppDelegate: NSMenuDelegate {
         menu.addItem(ActionItem(tr("clear.\(mode)"), enabled: lies) { [unowned self] in blowAway() })
         if self.mode == .snow {
             menu.addItem(ActionItem(tr("snowman"), on: Preferences.snowman) { [unowned self] in toggleSnowman() })
+            menu.addItem(ActionItem(tr("plow"), on: Preferences.plow) { Preferences.plow.toggle() })
         }
         menu.addItem(.separator())
 

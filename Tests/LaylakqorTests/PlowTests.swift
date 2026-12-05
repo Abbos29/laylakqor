@@ -51,7 +51,7 @@ final class PlowTests: XCTestCase {
         let plow = Plow(direction: -1, screenWidth: 1512)
         pass(plow, over: ground, effects: effects)
         XCTAssertGreaterThan(plow.removed, 0)
-        XCTAssertEqual(area(ground) + effects.flung + plow.removed, total, accuracy: total * 0.005)
+        XCTAssertEqual(area(ground) + effects.flung + plow.removed + plow.carried, total, accuracy: total * 0.005)
     }
 
     func testItSparesTheSnowmansFooting() {

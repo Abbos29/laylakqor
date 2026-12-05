@@ -17,6 +17,8 @@ final class SnowLayer {
     private(set) var top: Float = 0
     private(set) var bedDepth: Float = 0
     var occluders: [SIMD4<Float>] = []
+    /// The column right ahead of the snowplow's blade: the drift still to be cleared doesn't slump past it.
+    var blade: Int?
     /// Lies on the Dock's shelf, and so is drawn below the Dock.
     var isDock = false
     var movedAt: Double = -1
@@ -249,6 +251,7 @@ final class SnowLayer {
         var spilledRight: Float = 0
         let open = opensAtEdges
         let outside = self.outside
+        let blade = self.blade ?? -10
 
         heights.withUnsafeMutableBufferPointer { h in
             packed.withUnsafeMutableBufferPointer { p in
@@ -266,7 +269,7 @@ final class SnowLayer {
                             let forward = (pass % 2 == 0) == forwardFirst
                             for k in 0..<(count - 1) {
                                 let i = forward ? k : count - 2 - k
-                                if held[i] || held[i + 1] { continue }
+                                if held[i] || held[i + 1] || i == blade || i + 1 == blade { continue }
                                 let difference = (b[i] + h[i]) - (b[i + 1] + h[i + 1])
                                 if difference > limit + 0.01 {
                                     let transfer = min((difference - limit) * 0.5, h[i])
@@ -296,7 +299,7 @@ final class SnowLayer {
                             }
                         }
                         // Pulls each slope toward its neighbours' average: rounds crests and notches, leaves even slopes alone.
-                        for i in 1..<max(1, count - 2) where !(held[i - 1] || held[i] || held[i + 1] || held[i + 2]) {
+                        for i in 1..<max(1, count - 2) where !(held[i - 1] || held[i] || held[i + 1] || held[i + 2]) && !(i - 1...i + 2).contains(blade) {
                             let s0 = b[i - 1] + h[i - 1], s1 = b[i] + h[i], s2 = b[i + 1] + h[i + 1], s3 = b[i + 2] + h[i + 2]
                             let kink = (s1 - s2) - 0.5 * ((s0 - s1) + (s2 - s3))
                             guard abs(kink) > 0.02 else { continue }

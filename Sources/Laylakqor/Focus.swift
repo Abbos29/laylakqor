@@ -2,7 +2,8 @@ import Foundation
 
 /// 25 minutes of work, over which a drift grows to its full height. Kept by the clock, so a sleeping Mac doesn't stop it.
 struct Focus {
-    static let length: TimeInterval = 25 * 60
+    /// 25 minutes; to see one end sooner: defaults write io.github.abbos29.Laylakqor focusLength -float 30
+    static var length: TimeInterval { UserDefaults.standard.object(forKey: "focusLength") as? Double ?? 25 * 60 }
     private(set) var start: Date
     private var seen: Date
 

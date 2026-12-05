@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var seasonTimer: Timer?
     private var focusTimer: Timer?
     private var midnightTimer: Timer?
+    private var plowTimer: Timer?
     private var garlands: [CGDirectDisplayID: Garland] = [:]
     private let countdown = Countdown()
 
@@ -49,6 +50,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Lets the snowman be seen at once: defaults write io.github.abbos29.Laylakqor previewSnowman -bool true
         if UserDefaults.standard.bool(forKey: "previewSnowman") { screens.forEach { $0.simulation.buildSnowman() } }
         seasonTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.refreshSeasons() }
+        let plows = Timer(timeInterval: PlowSchedule.recheck, repeats: true) { [weak self] _ in self?.considerPlows() }
+        RunLoop.main.add(plows, forMode: .common)
+        plowTimer = plows
         observeSystem()
         if snowfallHeld {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.showWelcome() }
@@ -213,13 +217,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         advanceFocus()
     }
 
-    /// The drift goes with the session, stopped early or not.
-    func stopFocus() {
-        blowAway()
+    /// The drift goes with the session: the snowplow clears it when the session ran its course in the snow, the wind
+    /// otherwise.
+    func stopFocus(completed: Bool) {
         focusTimer?.invalidate()
         focusTimer = nil
         focus = nil
         for snow in screens { snow.simulation.focus = nil }
+        switch FocusEnd.sweep(completed: completed, plowOn: Preferences.plow, mode: mode) {
+        case .plow: screens.forEach { $0.sendPlow() }
+        case .wind: blowAway()
+        }
         refreshStatus()
     }
 
@@ -228,7 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         focus?.follow(now)
         guard let focus else { return }
         guard !focus.isOver(at: now) else {
-            stopFocus()
+            stopFocus(completed: true)
             if Preferences.sounds {
                 let sound = NSSound(named: "Glass")
                 sound?.volume = 0.4
@@ -239,6 +247,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for snow in screens { snow.simulation.focus = focus.progress(at: now) }
         let minutes = "\(focus.minutesLeft(at: now))"
         if statusItem.button?.title != minutes { refreshStatus() }
+    }
+
+    /// The snowplow comes to each display when its time has come, unless a session or the leaves keep it away.
+    private func considerPlows() {
+        let allowed = Preferences.plow && mode == .snow && focus == nil
+        let now = Date()
+        for snow in screens { snow.considerPlow(now: now, allowed: allowed) }
     }
 
     // MARK: - Seasons

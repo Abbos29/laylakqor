@@ -491,6 +491,7 @@ final class SnowSimulation {
     /// Motion is reduced: snowballs don't jolt the screen.
     var calm = false
     private(set) var snowman: Snowman?
+    private var plow: Plow?
     private var snowmanCursor: SIMD2<Float>?
     private var snowmanStirred = false
 
@@ -517,7 +518,7 @@ final class SnowSimulation {
     var isEmpty: Bool {
         falling == .off && !halloween && flakes.isEmpty && grains.isEmpty && motes.isEmpty && ghosts.isEmpty
             && fallingSigns.isEmpty && snowballs.isEmpty && gust == nil && dormant.isEmpty && parking.isEmpty && lying.isEmpty && nextMode == nil
-            && !layers.contains { $0.top > 0 } && (snowman.map { $0.form == 0 && !$0.isMoving } ?? true)
+            && !layers.contains { $0.top > 0 } && (snowman.map { $0.form == 0 && !$0.isMoving } ?? true) && plow == nil
     }
     var spriteCount: Int { lying.count + flakes.count + grains.count + motes.count + ghosts.count * 2 + snowballs.count }
     /// Floats the renderer needs per frame: each layer's surface and bed.
@@ -552,6 +553,7 @@ final class SnowSimulation {
         haunt(dt: dt)
         settle(dt: dt)
         tendSnowman(dt: dt)
+        advancePlow(dt: dt)
         showFocus(dt: dt)
         tendLeaves(dt: dt)
         if let next = nextMode, gust == nil, grains.isEmpty || clock - switchedAt > 6 {
@@ -571,12 +573,12 @@ final class SnowSimulation {
         let flying = grains.count > 24 || clock < scatteredUntil || abs(slideWind) > 20
         if pushed {
             pace = .interactive
-        } else if flying {
+        } else if flying || plow != nil {
             pace = .lively
         } else {
             pace = .calm
         }
-        let changed = wasMoving || !flakes.isEmpty || !grains.isEmpty || !motes.isEmpty || !ghosts.isEmpty || !fallingSigns.isEmpty || !snowballs.isEmpty || heightsChanged || windowsChanged || pumpkinsMoved || restyled || snowmanStirred
+        let changed = wasMoving || !flakes.isEmpty || !grains.isEmpty || !motes.isEmpty || !ghosts.isEmpty || !fallingSigns.isEmpty || !snowballs.isEmpty || heightsChanged || windowsChanged || pumpkinsMoved || restyled || snowmanStirred || plow != nil
         restyled = false
         snowmanStirred = false
         windowsChanged = false
@@ -692,9 +694,9 @@ final class SnowSimulation {
         return count
     }
 
-    /// The snowman's pictures.
+    /// The snowplow's pictures, then the snowman's in front of it.
     var pictures: [PictureSprite] {
-        snowman?.pictures ?? []
+        (plow.map { $0.pictures(on: ground, width: width) } ?? []) + (snowman?.pictures ?? [])
     }
 
     var signs: [SignSprite] {
@@ -2704,5 +2706,38 @@ extension SnowSimulation: SnowEffects {
             ground: ground, cursor: cursor, lastCursor: snowmanCursor, covered: covered,
             focus: focus != nil, snowing: falling != .off, thaws: thaws, screen: SIMD2(width, height)
         )
+    }
+}
+
+// MARK: - Snowplow
+
+extension SnowSimulation {
+    /// The drift's mean depth along the bottom of the screen.
+    var groundAverage: Float {
+        ground.heights.reduce(0, +) / Float(max(ground.count, 1))
+    }
+
+    var isPlowing: Bool { plow != nil }
+
+    /// The wind blows, the kind of snow changes or the plow is already out.
+    var isBusy: Bool { gust != nil || nextMode != nil || plow != nil }
+
+    /// Sends the snowplow along the bottom of the screen, `direction` +1 from the left.
+    func startPlow(direction: Float) {
+        guard mode == .snow, plow == nil, gust == nil, nextMode == nil else { return }
+        plow = Plow(direction: direction, screenWidth: width)
+        stirred()
+    }
+
+    fileprivate func advancePlow(dt: Float) {
+        guard let plow else { return }
+        let spare = snowman.flatMap { $0.form > 0 ? $0.footing : nil }
+        if plow.step(dt: dt, ground: ground, spare: spare, effects: self) {
+            ground.blade = plow.bladeColumn(on: ground)
+        } else {
+            self.plow = nil
+            ground.blade = nil
+        }
+        heightsChanged = true
     }
 }
