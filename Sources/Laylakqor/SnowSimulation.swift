@@ -541,6 +541,9 @@ final class SnowSimulation {
 
     func resize(width: Float, height: Float) {
         guard width != self.width || height != self.height else { return }
+        // A pass under way was laid out for the old width: it ends.
+        plow = nil
+        ground.blade = nil
         ground.resize(columns: Self.columnCount(for: width, columnWidth: columnWidth))
         self.width = width
         self.height = height
@@ -1969,7 +1972,9 @@ final class SnowSimulation {
 
     /// A snowball smacking into the screen: the scene jolts, the snowfall around is blown back, and the snow
     /// flattens against the glass and clings there a moment, crumbling from its edge, while the rest flies apart.
-    private func shatter(at point: SIMD2<Float>, size: Float = 1) {
+    /// `mass` false: the burst is made of powder that settles to nothing, as for the game's snowballs, which aren't
+    /// taken from any drift.
+    private func shatter(at point: SIMD2<Float>, size: Float = 1, mass: Bool = true) {
         if size >= 1 { hitAt = clock }
         for i in flakes.indices where size >= 1 {
             let away = flakes[i].position - point
@@ -1984,7 +1989,7 @@ final class SnowSimulation {
             grains.append(Grain(
                 position: point + SIMD2(cos(angle), sin(angle) * 0.85) * out * reach * ragged,
                 velocity: .zero,
-                area: 0.7,
+                area: mass ? 0.7 : 0,
                 size: random.range(2.4, 4.4),
                 stuck: 0.5 + (1 - out) * 1.6 + random.range(0, 0.4)
             ))
@@ -1995,11 +2000,11 @@ final class SnowSimulation {
             grains.append(Grain(
                 position: point + direction * random.range(reach * 0.6, reach),
                 velocity: direction * random.range(150, 600) + SIMD2(0, 120),
-                area: random.range(0.6, 1.4),
+                area: mass ? random.range(0.6, 1.4) : 0,
                 size: random.range(1.4, 3.2)
             ))
         }
-        for _ in 0..<Int(5 * size + 0.5) {
+        for _ in 0..<(mass ? Int(5 * size + 0.5) : 0) {
             let angle = random.range(0, 2 * .pi)
             throwLump(random.range(6, 12), at: point + SIMD2(cos(angle), sin(angle)) * reach * 0.8, velocity: SIMD2(cos(angle), sin(angle)) * random.range(150, 350) + SIMD2(0, 150))
         }
@@ -2685,13 +2690,13 @@ extension SnowSimulation: SnowEffects {
 
     /// A snowball bursting against the glass; a small one, thrown away from the viewer, doesn't jolt the screen.
     func splat(at point: SIMD2<Float>, big: Bool) {
-        shatter(at: point, size: big ? 1 : 0.4)
+        shatter(at: point, size: big ? 1 : 0.4, mass: false)
         stirred()
     }
 
     /// The snowman made at once from fresh snow, for a game of snowballs, or to preview him.
     func buildSnowman() {
-        guard snowmanWanted, mode == .snow, nextMode == nil else { return }
+        guard snowmanWanted || playing, mode == .snow, nextMode == nil else { return }
         if snowman == nil { snowman = Snowman(x: snowmanSpot()) }
         snowman?.buildNow()
         stirred()
@@ -2706,9 +2711,9 @@ extension SnowSimulation: SnowEffects {
     }
 
     fileprivate func tendSnowman(dt: Float) {
-        guard snowmanWanted, mode == .snow, nextMode == nil else {
-            // Turned off, or leaves to come: he goes with the wind.
-            if let snowman, snowman.form > 0 { snowman.knockOver(direction: gust?.direction ?? 1, effects: self) }
+        guard snowmanWanted || playing, mode == .snow, nextMode == nil else {
+            // Turned off, or leaves to come: he goes with the wind, his snow too, even hidden under a window.
+            if let snowman, snowman.form > 0 || snowman.taken > 0 { snowman.knockOver(direction: gust?.direction ?? 1, effects: self) }
             if let snowman, !snowman.isMoving { self.snowman = nil }
             snowman?.step(dt: dt, in: surroundings(of: snowman!), effects: self)
             return

@@ -89,7 +89,8 @@ final class Plow {
             let x = ground.centerX(i)
             guard x >= low, x < high, !(spare?.contains(x) ?? false) else { continue }
             let height = ground.heights[i]
-            let keep = min(height, (before?[i] ?? height) * Self.leftBehind)
+            let was = before.flatMap { $0.indices.contains(i) ? $0[i] : nil } ?? height
+            let keep = min(height, was * Self.leftBehind)
             carried += (height - keep) * ground.columnWidth
             ground.set(i, keep)
         }

@@ -12,7 +12,7 @@ final class GameInputWindow: NSWindow {
         super.init(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
         isOpaque = false
         // All but invisible, but not see-through to clicks.
-        backgroundColor = NSColor(white: 0, alpha: 0.001)
+        backgroundColor = NSColor(white: 0, alpha: 0.01)
         ignoresMouseEvents = false
         acceptsMouseMovedEvents = true
         hasShadow = false

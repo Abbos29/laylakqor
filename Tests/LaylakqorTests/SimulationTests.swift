@@ -171,4 +171,46 @@ final class SimulationTests: XCTestCase {
         for i in under { XCTAssertGreaterThan(after[i], before[i] * 0.5, "column \(i)") }
         XCTAssertEqual(snow.snowman?.stage, .standing)
     }
+
+    func testResizingDuringAPassDoesntCrash() {
+        let snow = simulation(.heavy)
+        snow.thaws = false
+        run(snow, seconds: 60)
+        snow.startPlow(direction: 1)
+        run(snow, seconds: 1)
+        snow.resize(width: 700, height: 300)
+        run(snow, seconds: 8)
+        XCTAssertFalse(snow.isPlowing)
+    }
+
+    func testTurningTheSnowmanOffGivesHisSnowBack() {
+        let snow = snowmanInHeavySnow()
+        snow.snowfall = .off
+        snow.windowFrames = [snow.snowman!.bounds + SIMD4(-10, -10, 10, 10)]
+        run(snow, seconds: 2)
+        let before = drift(snow) * 400 + snow.snowman!.taken
+        snow.snowmanWanted = false
+        run(snow, seconds: 4)
+        XCTAssertNil(snow.snowman)
+        XCTAssertEqual(drift(snow) * 400, before, accuracy: before * 0.05)
+    }
+
+    func testAGameBuildsASnowmanEvenWhenHeIsOff() {
+        let snow = simulation(.steady)
+        snow.snowmanWanted = false
+        snow.playing = true
+        snow.buildSnowman()
+        run(snow, seconds: 4)
+        XCTAssertEqual(snow.snowman?.stage, .standing)
+    }
+
+    func testGameSplatsAddNoSnow() {
+        let snow = simulation(.off)
+        snow.thaws = false
+        let before = drift(snow)
+        snow.splat(at: SIMD2(200, 150), big: true)
+        snow.splat(at: SIMD2(100, 100), big: false)
+        run(snow, seconds: 5)
+        XCTAssertEqual(drift(snow), before, accuracy: 0.01)
+    }
 }

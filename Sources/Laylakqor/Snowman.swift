@@ -82,6 +82,8 @@ final class Snowman {
     private var wavedAt: Float = -.infinity
     private var throwAt: Float?
     private var hoppedAt: Float = -.infinity
+    /// Until when he leans out of a snowball's way.
+    private var leaningUntil: Float = -.infinity
 
     init(x: Float) {
         self.x = x
@@ -91,7 +93,7 @@ final class Snowman {
 
     /// Anything about him changing that needs drawing; once he stands still, the screen can rest.
     var isMoving: Bool {
-        [.rising, .hiding, .slumping].contains(stage) || abs(wobble) > 0.002 || abs(spin) > 0.02 || wave > 0 || hop > 0
+        [.rising, .slumping].contains(stage) || (stage == .hiding && form > 0) || abs(wobble) > 0.002 || abs(spin) > 0.02 || wave > 0 || hop > 0
             || throwAt != nil || hatMoving
     }
 
@@ -145,7 +147,12 @@ final class Snowman {
                 behave(world, dt: dt, effects: effects)
             }
         case .hiding:
-            if world.covered {
+            if world.covered, !world.snowing, world.thaws, meanDrift(ground) < 2 {
+                // Melting away out of sight, he gives his snow back at once.
+                form = 0
+                stage = .slumping
+                dropHat()
+            } else if world.covered {
                 form = max(0, form - dt / Self.hideTime)
             } else {
                 stage = .rising
@@ -217,7 +224,7 @@ final class Snowman {
 
     /// A snowball striking `point`: he rocks away from it, and a hit high up knocks his doppi off.
     func hit(at point: SIMD2<Float>) -> Bool {
-        guard stage == .standing else { return false }
+        guard stage == .standing, clock >= leaningUntil else { return false }
         let box = bounds
         guard point.x >= box.x - 6, point.x <= box.z + 6, point.y >= box.y - 6, point.y <= box.w + 6 else { return false }
         let away: Float = point.x < x ? 1 : -1
@@ -235,6 +242,7 @@ final class Snowman {
     /// Leans out of the way of a snowball, `direction` the way he goes.
     func lean(_ direction: Float) {
         spin += (direction < 0 ? -1 : 1) * 4
+        leaningUntil = clock + 0.6
     }
 
     /// Swings his arm up, as he throws.
