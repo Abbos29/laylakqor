@@ -10,6 +10,12 @@
 "mode.navruz" = "Navruz";
 "focus.start" = "Focus: Start 25 Minutes";
 "focus.stop" = "Focus: %d min left. Stop";
+"snowballs" = "Snowballs";
+"snowballs.stop" = "End snowballs";
+"snowballs.score" = "You %1$d : %2$d Snowman · %3$d:%4$02d";
+"snowballs.won" = "You win!";
+"snowballs.lost" = "The snowman wins";
+"snowballs.draw" = "Draw";
 "weather" = "Weather Outside";
 "weather.off" = "Off";
 "weather.other" = "Other City…";

@@ -20,6 +20,8 @@ enum Picture: Int, CaseIterable {
     case beacon
     /// The snow its blade pushes ahead.
     case ridge
+    /// The pointer during a game of snowballs: a snowball in a sight.
+    case snowballCursor
 }
 
 /// One picture placed on the screen: `pivot`, a share of its width and height from its bottom left, lands on `position`,
@@ -59,6 +61,7 @@ enum Pictures {
         case .plowWheel: CGSize(width: 14, height: 14)
         case .beacon: CGSize(width: 14, height: 14)
         case .ridge: CGSize(width: 34, height: 24)
+        case .snowballCursor: CGSize(width: 28, height: 28)
         }
     }
 
@@ -85,6 +88,7 @@ enum Pictures {
         case .plowWheel: PlowArt.drawWheel()
         case .beacon: PlowArt.drawBeacon()
         case .ridge: PlowArt.drawRidge()
+        case .snowballCursor: SnowmanArt.drawSnowballCursor()
         }
         return context
     }

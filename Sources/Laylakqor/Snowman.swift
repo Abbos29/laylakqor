@@ -226,6 +226,33 @@ final class Snowman {
         return true
     }
 
+    /// The tip of his right twig, where his snowballs leave from.
+    var hand: SIMD2<Float> {
+        let angle = wobble - 0.45 + wave * 1.5
+        return SIMD2(x, base + hop) + SIMD2(13, 52) + SIMD2(cos(angle), sin(angle)) * 28
+    }
+
+    /// Leans out of the way of a snowball, `direction` the way he goes.
+    func lean(_ direction: Float) {
+        spin += (direction < 0 ? -1 : 1) * 4
+    }
+
+    /// Swings his arm up, as he throws.
+    func windUp() {
+        wavedAt = clock - 0.15
+    }
+
+    /// He won the round: a jump and a wave.
+    func cheer() {
+        hoppedAt = clock
+        wavedAt = clock
+    }
+
+    /// He lost it: he sags to one side.
+    func sulk() {
+        spin -= 1.5
+    }
+
     /// Where along the screen's bottom he stands: in the corner away from the Dock, clear of any pumpkin.
     static func spot(width: Float, dock: DockSide, pumpkins: [ClosedRange<Float>]) -> Float {
         let fromLeft = dock != .left

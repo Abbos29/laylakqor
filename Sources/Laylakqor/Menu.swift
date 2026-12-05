@@ -42,6 +42,11 @@ extension AppDelegate: NSMenuDelegate {
         } else {
             menu.addItem(ActionItem(tr("focus.start")) { [unowned self] in startFocus() })
         }
+        if game != nil {
+            menu.addItem(ActionItem(tr("snowballs.stop"), on: true) { [unowned self] in endGame() })
+        } else if Self.offersSnowballs(mode: self.mode, focusing: focus != nil) {
+            menu.addItem(ActionItem(tr("snowballs")) { [unowned self] in startGame() })
+        }
         addSubmenu(tr("weather"), to: menu, weatherItems(now: now))
         if let line = weatherLine(now: now) { menu.addItem(ActionItem(line, enabled: false) {}) }
         if NewYear.isListed(at: now) {

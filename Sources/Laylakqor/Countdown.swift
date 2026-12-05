@@ -40,16 +40,14 @@ final class Countdown {
     }
 
     static func text(_ moment: NewYear.Moment, in size: CGSize) -> CALayer {
-        let string: String
-        let height: CGFloat
         switch moment {
-        case .count(let seconds):
-            string = "\(seconds)"
-            height = size.height * 0.36
-        case .greeting:
-            string = tr("greeting")
-            height = min(size.height * 0.14, size.width * 0.075)
+        case .count(let seconds): text("\(seconds)", height: size.height * 0.36, in: size)
+        case .greeting: text(tr("greeting"), height: min(size.height * 0.14, size.width * 0.075), in: size)
         }
+    }
+
+    /// `string` in white, outlined and shadowed in night blue, `height` points tall, in the middle of `size`.
+    static func text(_ string: String, height: CGFloat, in size: CGSize) -> CALayer {
         let system = NSFont.systemFont(ofSize: height, weight: .heavy)
         let font = system.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: height) } ?? system
         let night = NSColor(srgbRed: 0.05, green: 0.12, blue: 0.35, alpha: 1)

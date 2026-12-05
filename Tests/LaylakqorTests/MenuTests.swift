@@ -33,4 +33,9 @@ final class MenuTests: XCTestCase {
     func testDegreesHaveARealMinusSign() {
         XCTAssertEqual([-1.4, -0.4, 0.4, 5].map(AppDelegate.degrees), ["−1°", "0°", "0°", "+5°"])
     }
+
+    func testTheSnowballsAreOfferedInTheSnow() {
+        Preferences.language = Language.ru.rawValue
+        XCTAssertTrue(titles(AppDelegate()).contains("Снежки"))
+    }
 }

@@ -47,6 +47,16 @@ struct Sprite {
 }
 
 /// A Halloween sign a ghost holds up, or lets fall into the snow.
+/// A snowball thrown in a game: from where it leaves the hand to where it strikes, growing or shrinking on the way.
+/// `mine` is the player's, thrown into the screen; the snowman's comes out of it at the player.
+struct Flight {
+    var from: SIMD2<Float>
+    var to: SIMD2<Float>
+    var duration: Float
+    var sizes: (start: Float, end: Float)
+    var mine: Bool
+}
+
 struct SignSprite {
     var caption: Int
     /// The foot of its stick.
@@ -492,6 +502,11 @@ final class SnowSimulation {
     var calm = false
     private(set) var snowman: Snowman?
     private var plow: Plow?
+    /// A game of snowballs is on: the snowman stands in plain view and pays the cursor's swipes no heed.
+    var playing = false
+    private var flights: [(flight: Flight, age: Float)] = []
+    /// A snowball of the game has struck.
+    var landed: (Flight) -> Void = { _ in }
     private var snowmanCursor: SIMD2<Float>?
     private var snowmanStirred = false
 
@@ -518,9 +533,9 @@ final class SnowSimulation {
     var isEmpty: Bool {
         falling == .off && !halloween && flakes.isEmpty && grains.isEmpty && motes.isEmpty && ghosts.isEmpty
             && fallingSigns.isEmpty && snowballs.isEmpty && gust == nil && dormant.isEmpty && parking.isEmpty && lying.isEmpty && nextMode == nil
-            && !layers.contains { $0.top > 0 } && (snowman.map { $0.form == 0 && !$0.isMoving } ?? true) && plow == nil
+            && !layers.contains { $0.top > 0 } && (snowman.map { $0.form == 0 && !$0.isMoving } ?? true) && plow == nil && flights.isEmpty && !playing
     }
-    var spriteCount: Int { lying.count + flakes.count + grains.count + motes.count + ghosts.count * 2 + snowballs.count }
+    var spriteCount: Int { lying.count + flakes.count + grains.count + motes.count + ghosts.count * 2 + snowballs.count + flights.count }
     /// Floats the renderer needs per frame: each layer's surface and bed.
     var columnCount: Int { layers.reduce(0) { $0 + 2 * $1.count } }
 
@@ -554,6 +569,7 @@ final class SnowSimulation {
         settle(dt: dt)
         tendSnowman(dt: dt)
         advancePlow(dt: dt)
+        fly(dt: dt)
         showFocus(dt: dt)
         tendLeaves(dt: dt)
         if let next = nextMode, gust == nil, grains.isEmpty || clock - switchedAt > 6 {
@@ -568,7 +584,7 @@ final class SnowSimulation {
             layer.previousBaseY = layer.base.y
         }
         // Only a cursor that actually displaces snow needs the full rate; one passing near it or resting in it changes nothing.
-        let pushed = clock - lastWindowMotion < 0.6 || clock - lastCursorPush < 0.3 || gust != nil || !snowballs.isEmpty || clock - hitAt < 0.6
+        let pushed = clock - lastWindowMotion < 0.6 || clock - lastCursorPush < 0.3 || gust != nil || !snowballs.isEmpty || clock - hitAt < 0.6 || !flights.isEmpty || playing
         // The steady trickle off window corners is a few tiny grains at a time; they read fine at the calm rate.
         let flying = grains.count > 24 || clock < scatteredUntil || abs(slideWind) > 20
         if pushed {
@@ -578,7 +594,7 @@ final class SnowSimulation {
         } else {
             pace = .calm
         }
-        let changed = wasMoving || !flakes.isEmpty || !grains.isEmpty || !motes.isEmpty || !ghosts.isEmpty || !fallingSigns.isEmpty || !snowballs.isEmpty || heightsChanged || windowsChanged || pumpkinsMoved || restyled || snowmanStirred || plow != nil
+        let changed = wasMoving || !flakes.isEmpty || !grains.isEmpty || !motes.isEmpty || !ghosts.isEmpty || !fallingSigns.isEmpty || !snowballs.isEmpty || heightsChanged || windowsChanged || pumpkinsMoved || restyled || snowmanStirred || plow != nil || !flights.isEmpty
         restyled = false
         snowmanStirred = false
         windowsChanged = false
@@ -684,6 +700,14 @@ final class SnowSimulation {
                 buffer[count] = Sprite(position: paw(of: ghost, at: fling.angle), size: 7, alpha: 1, soft: 0.15)
                 count += 1
             }
+        }
+        for (flight, age) in flights where count < capacity {
+            let t = min(age / flight.duration, 1)
+            let ease = flight.mine ? t : 1 - pow(1 - t, 2)
+            let arc = sin(t * .pi) * (flight.mine ? 50 : 60)
+            let position = flight.from + (flight.to - flight.from) * ease + SIMD2(0, arc)
+            buffer[count] = Sprite(position: position, size: flight.sizes.start + (flight.sizes.end - flight.sizes.start) * t * t, alpha: 1, soft: 0.12)
+            count += 1
         }
         for ball in snowballs where count < capacity {
             let t = min(ball.age / 0.5, 1)
@@ -2701,9 +2725,9 @@ extension SnowSimulation: SnowEffects {
 
     private func surroundings(of snowman: Snowman) -> Snowman.Surroundings {
         let body = SIMD4(snowman.x - Snowman.width / 2, snowman.base, snowman.x + Snowman.width / 2, snowman.base + Snowman.height)
-        let covered = covers().contains { $0.x < body.z && $0.z > body.x && $0.y < body.w && $0.w > body.y }
+        let covered = !playing && covers().contains { $0.x < body.z && $0.z > body.x && $0.y < body.w && $0.w > body.y }
         return Snowman.Surroundings(
-            ground: ground, cursor: cursor, lastCursor: snowmanCursor, covered: covered,
+            ground: ground, cursor: cursor, lastCursor: playing ? nil : snowmanCursor, covered: covered,
             focus: focus != nil, snowing: falling != .off, thaws: thaws, screen: SIMD2(width, height)
         )
     }
@@ -2739,5 +2763,50 @@ extension SnowSimulation {
             ground.blade = nil
         }
         heightsChanged = true
+    }
+}
+
+// MARK: - Snowballs
+
+extension SnowSimulation {
+    func launch(_ flight: Flight) {
+        flights.append((flight, 0))
+        stirred()
+    }
+
+    fileprivate func fly(dt: Float) {
+        guard !flights.isEmpty else { return }
+        var struck: [Flight] = []
+        flights = flights.compactMap { entry in
+            let age = entry.age + dt
+            if age >= entry.flight.duration {
+                struck.append(entry.flight)
+                return nil
+            }
+            return (entry.flight, age)
+        }
+        struck.forEach(landed)
+    }
+
+    /// A snowball striking the snowy top of a window near `point` knocks the snow there off in lumps.
+    func knockLedge(at point: SIMD2<Float>) -> Bool {
+        for ledge in ledgeList where ledge.top > 1 {
+            guard let center = ledge.index(at: point.x), ledge.visible[center] else { continue }
+            let surface = ledge.surface(center)
+            guard point.y > ledge.floor(center) - 8, point.y < surface + 20, ledge.heights[center] > 1 else { continue }
+            let reach = Int(12 / ledge.columnWidth)
+            for i in max(0, center - reach)...min(ledge.count - 1, center + reach) {
+                let height = ledge.heights[i]
+                guard height > 0.2 else { continue }
+                let area = height * 0.7 * ledge.columnWidth
+                ledge.set(i, height * 0.3)
+                release(area, at: SIMD2(ledge.centerX(i), ledge.surface(i) + 2),
+                        velocity: SIMD2(random.range(-90, 90), random.range(60, 200)))
+            }
+            heightsChanged = true
+            stirred()
+            return true
+        }
+        return false
     }
 }

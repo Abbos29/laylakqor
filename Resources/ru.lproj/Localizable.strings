@@ -10,6 +10,12 @@
 "mode.navruz" = "Навруз";
 "focus.start" = "Фокус: начать 25 минут";
 "focus.stop" = "Фокус: осталось %d мин. Остановить";
+"snowballs" = "Снежки";
+"snowballs.stop" = "Закончить снежки";
+"snowballs.score" = "Вы %1$d : %2$d Снеговик · %3$d:%4$02d";
+"snowballs.won" = "Вы победили!";
+"snowballs.lost" = "Снеговик победил";
+"snowballs.draw" = "Ничья";
 "weather" = "Погода за окном";
 "weather.off" = "Выкл.";
 "weather.other" = "Другой город…";
