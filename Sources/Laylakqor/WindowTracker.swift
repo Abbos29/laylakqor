@@ -90,6 +90,7 @@ final class WindowTracker {
     /// carry snow too.
     private(set) var covers: [CGRect] = []
     private var cards: [CGWindowID: (bounds: CGRect, card: Bool)] = [:]
+    private var corners = WindowCorners()
 
     /// Returns the windows when they changed since the last poll.
     /// `eager` polls every frame, e.g. while a mouse button is down and a drag may be starting.
@@ -351,6 +352,13 @@ final class WindowTracker {
     private func query(now: CFTimeInterval) -> [WindowSurface] {
         guard screen.width > 0 else { return [] }
         let list = Self.windowList(now: now)
+        // Windows aren't all as round: a toolbar makes them rounder on macOS 26, and snow shaped to the wrong corner
+        // hangs out past it in the air.
+        let radii = corners.radii(for: list.compactMap { entry in
+            guard let id = entry.id, id != 0, entry.pid != ownPID, let layer = entry.layer, layer >= 0, layer < dockLevel,
+                  let bounds = entry.bounds else { return nil }
+            return (id, bounds.size)
+        }, measure: SkyLight.cornerRadii(of:))
 
         var blockers: [CGRect] = []
         var surfaces: [WindowSurface] = []
@@ -415,7 +423,7 @@ final class WindowTracker {
                shelf || !isCard(id, bounds, into: &checked) {
                 // Search bars like Spotlight are capsules: low and wide, with fully rounded ends.
                 let capsule = !shelf && (owner.lowercased().contains("spotlight") || (bounds.height <= 90 && bounds.width >= bounds.height * 3))
-                let corner = shelf ? Dock.cornerRadius(height: bounds.height) : capsule ? min(bounds.height / 2, 32) : 18
+                let corner = shelf ? Dock.cornerRadius(height: bounds.height) : capsule ? min(bounds.height / 2, 32) : radii[id] ?? WindowCorners.usual
                 let radius = min(corner, bounds.width / 2, bounds.height / 2)
                 let region = CGRect(x: frame.minX, y: frame.maxY - radius, width: frame.width, height: 40 + radius)
                 if layer > 0 && !shelf { panels[id] = panelsShownAt[id] ?? now }
@@ -688,6 +696,53 @@ enum SkyLight {
         guard let connection, let windowBounds else { return nil }
         var bounds = CGRect.zero
         return windowBounds(connection, window, &bounds) == 0 ? bounds : nil
+    }
+
+    private typealias Query = @convention(c) (Int32, CFArray, UInt32) -> Unmanaged<CFTypeRef>?
+    private typealias CopyWindows = @convention(c) (CFTypeRef) -> Unmanaged<CFTypeRef>?
+    private typealias Advance = @convention(c) (CFTypeRef) -> Bool
+    private typealias WindowID = @convention(c) (CFTypeRef) -> UInt32
+    private typealias CornerRadii = @convention(c) (CFTypeRef) -> CGSize
+    private static let query = function("SLSWindowQueryWindows", as: Query.self)
+    private static let copyWindows = function("SLSWindowQueryResultCopyWindows", as: CopyWindows.self)
+    private static let advance = function("SLSWindowIteratorAdvance", as: Advance.self)
+    private static let windowID = function("SLSWindowIteratorGetWindowID", as: WindowID.self)
+    private static let cornerRadii = function("SLSWindowIteratorGetCornerRadii", as: CornerRadii.self)
+
+    /// How round the windows' top corners are, in points, as the window server draws them: on macOS 26 a window with a
+    /// toolbar is rounder than one with a title bar alone. Windows it can't say are left out.
+    static func cornerRadii(of windows: [CGWindowID]) -> [CGWindowID: CGFloat] {
+        guard !windows.isEmpty, let connection, let query, let copyWindows, let advance, let windowID, let cornerRadii,
+              let result = query(connection, windows.map { NSNumber(value: $0) } as CFArray, 0)?.takeRetainedValue(),
+              let iterator = copyWindows(result)?.takeRetainedValue() else { return [:] }
+        var radii: [CGWindowID: CGFloat] = [:]
+        while advance(iterator) { radii[windowID(iterator)] = cornerRadii(iterator).width }
+        return radii
+    }
+}
+
+/// The windows' corner radii, asked of the window server once for each window, and again when its size changes, as on
+/// going full screen.
+struct WindowCorners {
+    /// What a window's corners are taken to be when the window server can't say.
+    static let usual: CGFloat = 18
+
+    private var known: [CGWindowID: (size: CGSize, radius: CGFloat?)] = [:]
+
+    /// The radii of `windows`, measuring those not seen at this size before; a window that can't be measured is absent.
+    mutating func radii(for windows: [(id: CGWindowID, size: CGSize)],
+                        measure: ([CGWindowID]) -> [CGWindowID: CGFloat]) -> [CGWindowID: CGFloat] {
+        let fresh = windows.filter { known[$0.id]?.size != $0.size }
+        if !fresh.isEmpty {
+            let measured = measure(fresh.map(\.id))
+            // 0 is what a borderless window says, though it may draw rounded corners of its own.
+            for window in fresh {
+                known[window.id] = (window.size, measured[window.id].flatMap { $0.isFinite && $0 > 0 && $0 < 100 ? $0 : nil })
+            }
+        }
+        let shown = Set(windows.map(\.id))
+        known = known.filter { shown.contains($0.key) }
+        return known.compactMapValues(\.radius)
     }
 }
 
