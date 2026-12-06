@@ -57,3 +57,5 @@ Laylakqor ничего не собирает и не просит никаких
 ## Лицензия
 
 [Лицензия MIT](LICENSE). Данные о погоде: [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ru); бесплатный доступ к ним только для некоммерческого использования.
+
+<sub>Laylakqor вырос из [Snowhush 0.6.1](https://github.com/mbezruchko/Snowhush/tree/v0.6.1), автор — Mykhailo Bezruchko, лицензия MIT.</sub>

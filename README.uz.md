@@ -57,3 +57,5 @@ Laylakqor hech qanday maʼlumot yigʻmaydi va hech qanday ruxsat soʻramaydi. Il
 ## Litsenziya
 
 [MIT litsenziyasi](LICENSE). Ob-havo maʼlumotlari: [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); bepul xizmat faqat notijorat maqsadlar uchun.
+
+<sub>Laylakqor Mykhailo Bezruchkoning [Snowhush 0.6.1](https://github.com/mbezruchko/Snowhush/tree/v0.6.1) ilovasi asosida boshlangan, MIT litsenziyasi.</sub>

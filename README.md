@@ -57,3 +57,5 @@ Laylakqor collects nothing and asks for no permissions. It goes online only if y
 ## License
 
 [MIT License](LICENSE). Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); its free service is for non-commercial use.
+
+<sub>Laylakqor grew out of [Snowhush 0.6.1](https://github.com/mbezruchko/Snowhush/tree/v0.6.1) by Mykhailo Bezruchko, MIT License.</sub>
