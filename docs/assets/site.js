@@ -43,6 +43,64 @@
     setInterval(tick, 15000);
   }
 
+  // Windows move by their title bars, as on a Mac. The one last moved comes to the front, and none goes above the
+  // menu bar or wholly off the page.
+  const MENU_BAR = 32;
+  const stack = [...document.querySelectorAll(".window")];
+  for (const win of stack) {
+    const bar = win.querySelector(".titlebar");
+    let grab = null;
+    const offset = () => ({ x: parseFloat(win.dataset.dx) || 0, y: parseFloat(win.dataset.dy) || 0 });
+
+    bar.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      stack.splice(stack.indexOf(win), 1);
+      stack.push(win);
+      stack.forEach((w, k) => { w.style.zIndex = String(k + 1); });
+      const { x, y } = offset();
+      grab = { x: event.clientX - x, y: event.clientY - y, lastX: event.clientX, lastY: event.clientY, lastAt: event.timeStamp };
+      try { bar.setPointerCapture(event.pointerId); } catch (e) { /* the pointer is already gone */ }
+      win.dataset.dragging = "1";
+      win.classList.add("dragging");
+      event.preventDefault();
+    });
+
+    bar.addEventListener("pointermove", (event) => {
+      if (!grab) return;
+      const now = offset();
+      const rect = win.getBoundingClientRect();
+      const home = { left: rect.left - now.x, top: rect.top - now.y };
+      const x = Math.min(Math.max(event.clientX - grab.x, 80 - home.left - rect.width), window.innerWidth - 80 - home.left);
+      const y = Math.max(event.clientY - grab.y, MENU_BAR - home.top);
+      win.dataset.dx = String(x);
+      win.dataset.dy = String(y);
+      win.style.translate = `${x}px ${y}px`;
+      const dt = Math.max(1, event.timeStamp - grab.lastAt);
+      win.dataset.vx = String(((event.clientX - grab.lastX) / dt) * 1000);
+      win.dataset.vy = String(((event.clientY - grab.lastY) / dt) * 1000);
+      win.dataset.movedAt = String(performance.now());
+      grab.lastX = event.clientX;
+      grab.lastY = event.clientY;
+      grab.lastAt = event.timeStamp;
+    });
+
+    const drop = () => {
+      grab = null;
+      delete win.dataset.dragging;
+      win.dataset.vx = "0";
+      win.dataset.vy = "0";
+      win.classList.remove("dragging");
+    };
+    bar.addEventListener("pointerup", drop);
+    bar.addEventListener("pointercancel", drop);
+    // A double click on the title bar puts it back where it was.
+    bar.addEventListener("dblclick", () => {
+      win.dataset.dx = "0";
+      win.dataset.dy = "0";
+      win.style.translate = "";
+    });
+  }
+
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   // Snow
@@ -168,6 +226,30 @@
     }
   }
 
+  // A window being dragged loses its snow: it slips off the way the window goes.
+  function shed(surface) {
+    const { rect, drift } = surface;
+    const vx = parseFloat(surface.el.dataset.vx) || 0;
+    const vy = parseFloat(surface.el.dataset.vy) || 0;
+    // Only while it moves: a window held still keeps what is left.
+    if (Math.abs(vx) + Math.abs(vy) < 30 || performance.now() - (parseFloat(surface.el.dataset.movedAt) || 0) > 100) return;
+    for (let i = 0; i < drift.length; i++) {
+      if (drift[i] < 0.3) continue;
+      const lost = drift[i] * 0.08;
+      drift[i] -= lost;
+      if (puffs.length < 500 && Math.random() < lost / 2.5) {
+        puffs.push({
+          x: rect.left + (i + 0.5) * COLUMN,
+          y: edgeY(surface, i) - drift[i],
+          vx: vx * 0.6 + (Math.random() - 0.5) * 40,
+          vy: Math.max(0, vy * 0.3) + 20 + Math.random() * 60,
+          r: 0.9 + Math.random() * 1.8,
+          life: 1,
+        });
+      }
+    }
+  }
+
   window.addEventListener("pointermove", (event) => {
     const now = performance.now();
     const dt = Math.max(16, now - pointer.at);
@@ -193,6 +275,7 @@
       const { rect } = surface;
       if (rect.bottom > 0 && rect.top - DEPTH < height && rect.width > 0) {
         visible.push(surface);
+        if (surface.el.dataset.dragging) shed(surface);
         sweep(surface, now);
         slump(surface.drift);
       }

@@ -41,7 +41,7 @@ def main() -> None:
 
     assets = DOCS / "assets"
     assets.mkdir(exist_ok=True)
-    for name in ("site.css", "site.js"):
+    for name in ("site.css", "site.js", "garland.js"):
         shutil.copyfile(SITE / name, assets / name)
     (DOCS / ".nojekyll").touch()
 
