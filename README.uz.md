@@ -25,6 +25,8 @@ Qor butun ekran boʻylab yogʻadi, oynalar ustiga toʻplanadi va ularni surganin
 - **Oʻzbek, rus va ingliz tillari.** Til menyuda almashtiriladi: *Til / Язык / Language*.
 - **Tovushlar** faqat siz tekkan narsadan chiqadi, ularni menyuda oʻchirib qoʻyish mumkin.
 
+<p align="center"><img src="docs/images/snowman.jpg" width="49%" alt="Doʻppili qorbola"> <img src="docs/images/plow.jpg" width="49%" alt="Qor tozalagich uyumni tozalamoqda"></p>
+
 ![Navroʻzda oʻrik gulbarglari](docs/images/navruz.jpg)
 
 ## Oʻrnatish

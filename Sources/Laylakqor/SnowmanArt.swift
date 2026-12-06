@@ -169,22 +169,25 @@ extension Snowman {
         }
         var sprites: [PictureSprite] = []
         let foot = SIMD2(x, base + hop - (1 - form) * (Self.height + 6))
-        let neck = foot + rotate(SIMD2(0, 61), wobble)
+        // His head sits low in the scarf, which wraps the top of his body.
+        let neck = foot + rotate(SIMD2(0, 51), wobble)
         let headTurn = wobble * 1.4
-        let headTop = neck + rotate(SIMD2(0, 23.5), headTurn)
+        // The doppi sits down over the top of his head.
+        let headTop = neck + rotate(SIMD2(0, 21), headTurn)
         if form > 0 {
-            sprites.append(PictureSprite(picture: .snowmanBody, position: foot, size: size(.snowmanBody), pivot: SIMD2(0.5, 0), angle: wobble))
+            // The twigs and the head go in first, so the body hides where the arms are stuck in and the scarf the neck.
             let rest: Float = 0.45
-            sprites.append(PictureSprite(picture: .twig, position: foot + rotate(SIMD2(13, 52), wobble), size: size(.twig), pivot: SIMD2(0.03, 0.5),
+            sprites.append(PictureSprite(picture: .twig, position: foot + rotate(SIMD2(12.5, 40.5), wobble), size: size(.twig), pivot: SIMD2(0.02, 0.5),
                                          angle: wobble - rest + wave * 1.5 + waveSwing * 0.3, lit: 0.5))
-            sprites.append(PictureSprite(picture: .twig, position: foot + rotate(SIMD2(-13, 52), wobble), size: size(.twig), pivot: SIMD2(0.03, 0.5),
+            sprites.append(PictureSprite(picture: .twig, position: foot + rotate(SIMD2(-12.5, 40.5), wobble), size: size(.twig), pivot: SIMD2(0.02, 0.5),
                                          angle: wobble + rest, flip: true, lit: 0.5))
-            sprites.append(PictureSprite(picture: .snowmanHead, position: neck, size: size(.snowmanHead), pivot: SIMD2(0.5, 2.0 / 34), angle: headTurn))
-            let eyes = neck + rotate(SIMD2(0, 15.5), headTurn) + gaze * 1.5
+            sprites.append(PictureSprite(picture: .snowmanHead, position: neck, size: size(.snowmanHead), pivot: SIMD2(0.5, 0), angle: headTurn))
+            let eyes = neck + rotate(SIMD2(0, 17.8), headTurn) + gaze * 1.5
             for side: Float in [-1, 1] {
-                sprites.append(PictureSprite(picture: .coal, position: eyes + rotate(SIMD2(side * 4.6, 0), headTurn), size: SIMD2(3.4, 3.4),
+                sprites.append(PictureSprite(picture: .coal, position: eyes + rotate(SIMD2(side * 5, 0), headTurn), size: SIMD2(3.8, 3.8),
                                              pivot: SIMD2(0.5, 0.5), lit: 0.5))
             }
+            sprites.append(PictureSprite(picture: .snowmanBody, position: foot, size: size(.snowmanBody), pivot: SIMD2(0.5, 0), angle: wobble))
         }
         let doppi = size(.doppi)
         switch hat {

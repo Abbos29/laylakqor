@@ -25,6 +25,8 @@ Snow falls across the screen, settles on your windows and slips off when you dra
 - **Uzbek, Russian and English.** Switch under *Til / Язык / Language* in the menu.
 - **Sounds** come only from what you touch, and can be turned off in the menu.
 
+<p align="center"><img src="docs/images/snowman.jpg" width="49%" alt="The snowman in a doppi"> <img src="docs/images/plow.jpg" width="49%" alt="The snowplow clearing the drift"></p>
+
 ![Apricot petals at Navruz](docs/images/navruz.jpg)
 
 ## Installing

@@ -123,19 +123,25 @@ extension Plow {
         let flip = direction < 0
         let time = travelled / Self.speed
         let blink = max(0, sin(time * 2 * .pi * 1.5))
-        var sprites = [PictureSprite(picture: .plowBody, position: SIMD2(front, road + 3), size: size(.plowBody), pivot: SIMD2(1, 0), flip: flip, lit: 0.6)]
-        // The ridge before the blade, on the drift still to be cleared, growing with what it holds.
+        // The wheels stand on the road, half in their arches; the body rides on them.
+        let wheel = size(.plowWheel).y / 2
+        let floor = road + wheel - 1.5
+        var sprites: [PictureSprite] = []
+        for offset: Float in [73.8, 34] {
+            sprites.append(PictureSprite(picture: .plowWheel, position: SIMD2(front - direction * offset, road + wheel), size: size(.plowWheel),
+                                         pivot: SIMD2(0.5, 0.5), angle: -direction * travelled / wheel, lit: 0.6))
+        }
+        sprites.append(PictureSprite(picture: .plowBody, position: SIMD2(front, floor), size: size(.plowBody), pivot: SIMD2(1, 0), flip: flip, lit: 0.6))
+        // The ridge before the blade, on the drift still to be cleared, growing with what it holds, up to the blade's top.
         if carried > 0 {
             let fill = min(1, carried / Self.ridgeRoom).squareRoot()
+            let bladeTop = floor - road + size(.plowBody).y * 0.45
             sprites.append(PictureSprite(picture: .ridge, position: SIMD2(front - direction * 2, road + 1),
-                                         size: SIMD2(22 + 12 * fill, (Self.blade + 4) * fill), pivot: SIMD2(0, 0), flip: flip))
+                                         size: SIMD2(22 + 12 * fill, min(Self.blade + 4, bladeTop - 1) * fill), pivot: SIMD2(0, 0), flip: flip))
         }
-        for offset: Float in [72, 30] {
-            sprites.append(PictureSprite(picture: .plowWheel, position: SIMD2(front - direction * offset, road + 7), size: size(.plowWheel),
-                                         pivot: SIMD2(0.5, 0.5), angle: -direction * travelled / 7, lit: 0.6))
-        }
-        sprites.append(PictureSprite(picture: .beacon, position: SIMD2(front - direction * 37, road + 40), size: size(.beacon),
-                                     pivot: SIMD2(0.5, 0.5), alpha: 0.25 + 0.75 * blink, lit: 0))
+        // The amber light on the cab's roof.
+        sprites.append(PictureSprite(picture: .beacon, position: SIMD2(front - direction * 35.9, floor + size(.plowBody).y * 0.89 + 3.5),
+                                     size: size(.beacon), pivot: SIMD2(0.5, 0.5), alpha: 0.25 + 0.75 * blink, lit: 0))
         return sprites
     }
 }
