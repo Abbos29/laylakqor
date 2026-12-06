@@ -8,6 +8,8 @@
 
 <p align="center"><a href="https://github.com/Abbos29/laylakqor/releases/latest/download/Laylakqor.dmg"><b>macOS uchun yuklab olish</b></a><br><sub>macOS 14 va undan yangi · bepul, ochiq kodli</sub></p>
 
+<p align="center"><a href="https://abbos29.github.io/laylakqor/uz/">abbos29.github.io/laylakqor</a></p>
+
 ![Yangi yil chiroqlari ostidagi ish stolida qor](docs/images/hero.jpg)
 
 Qor butun ekran boʻylab yogʻadi, oynalar ustiga toʻplanadi va ularni surganingizda toʻkilib tushadi. Uyumlarni kursor bilan supurib tashlash mumkin. Hamma sozlamalar menyu satridagi qor uchqunida.

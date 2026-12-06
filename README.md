@@ -8,6 +8,8 @@
 
 <p align="center"><a href="https://github.com/Abbos29/laylakqor/releases/latest/download/Laylakqor.dmg"><b>Download for macOS</b></a><br><sub>macOS 14 or later · free and open source</sub></p>
 
+<p align="center"><a href="https://abbos29.github.io/laylakqor/">abbos29.github.io/laylakqor</a></p>
+
 ![Snow on the desktop under a New Year garland](docs/images/hero.jpg)
 
 Snow falls across the screen, settles on your windows and slips off when you drag them. Sweep the drifts aside with your cursor. Everything is in the menu bar, under the snowflake.

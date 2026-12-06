@@ -8,6 +8,8 @@
 
 <p align="center"><a href="https://github.com/Abbos29/laylakqor/releases/latest/download/Laylakqor.dmg"><b>Скачать для macOS</b></a><br><sub>macOS 14 и новее · бесплатно, открытый код</sub></p>
 
+<p align="center"><a href="https://abbos29.github.io/laylakqor/ru/">abbos29.github.io/laylakqor</a></p>
+
 ![Снег на рабочем столе под новогодней гирляндой](docs/images/hero.jpg)
 
 Снег идёт по всему экрану, ложится на окна и соскальзывает, когда вы их двигаете. Сугробы можно разметать курсором. Всё управление — в строке меню, под снежинкой.
