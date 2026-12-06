@@ -23,7 +23,7 @@ Qor butun ekran boʻylab yogʻadi, oynalar ustiga toʻplanadi va ularni surganin
 - **Qorbola.** Qor uyumi yetarlicha chuqur boʻlsa, ekran burchagida doʻppi kiygan qorbola paydo boʻladi. U kursorni kuzatadi va qoʻl siltaydi, sichqoncha bilan tez siltasangiz doʻppisini tushirib yuboradi, uch marta tegsangiz esa ekranga qor otadi.
 - **Qor tozalagich.** Taxminan har yarim soatda ekran pastidagi qor uyumini kichkina mashina tozalab oʻtadi.
 - **Qorboʻron.** Menyudan qorbola bilan bir daqiqalik qorboʻron oʻyinini boshlash mumkin.
-- **Kuz barglari va Xellouin** ham Snowhush ilovasidan saqlab qolingan.
+- **Kuz barglari va Xellouin** ham bor.
 - **Oʻzbek, rus va ingliz tillari.** Til menyuda almashtiriladi: *Til / Язык / Language*.
 - **Tovushlar** faqat siz tekkan narsadan chiqadi, ularni menyuda oʻchirib qoʻyish mumkin.
 
@@ -54,8 +54,6 @@ Testlar `swift test` buyrugʻi bilan ishga tushadi. Matnlar `Resources/*.lproj/L
 
 Laylakqor hech qanday maʼlumot yigʻmaydi va hech qanday ruxsat soʻramaydi. Ilova internetga faqat ob-havo yoqilganda yoki shahar qidirilganda ulanadi: bunda [Open-Meteo](https://open-meteo.com/) xizmatiga shaharning koordinatalari yoki nomi yuboriladi.
 
-## Mualliflar va litsenziya
-
-Laylakqor Mykhailo Bezruchko va loyiha ishtirokchilarining MIT litsenziyasi ostidagi [Snowhush 0.6.1](https://github.com/mbezruchko/Snowhush/tree/v0.6.1) ilovasi asosida yaratilgan. U Snowhush loyihasiga aloqador emas.
+## Litsenziya
 
 [MIT litsenziyasi](LICENSE). Ob-havo maʼlumotlari: [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); bepul xizmat faqat notijorat maqsadlar uchun.

@@ -23,7 +23,7 @@ Snow falls across the screen, settles on your windows and slips off when you dra
 - **Snowman.** When the drift is deep enough, a snowman in a doppi stands in the corner of the screen. He watches the cursor and waves, loses his doppi to a quick swipe, and poked three times, throws a snowball at the screen.
 - **Snowplow.** About every half an hour a little truck clears the drift along the bottom of the screen.
 - **Snowballs.** A one-minute snowball fight against the snowman, from the menu.
-- **Autumn leaves and Halloween** from Snowhush, too.
+- **Autumn leaves and Halloween**, too.
 - **Uzbek, Russian and English.** Switch under *Til / Язык / Language* in the menu.
 - **Sounds** come only from what you touch, and can be turned off in the menu.
 
@@ -54,8 +54,6 @@ open build/Laylakqor.app
 
 Laylakqor collects nothing and asks for no permissions. It goes online only if you turn on the weather or search for a city: it then sends the city’s coordinates or name to [Open-Meteo](https://open-meteo.com/).
 
-## Credits and license
-
-Laylakqor is based on [Snowhush 0.6.1](https://github.com/mbezruchko/Snowhush/tree/v0.6.1) by Mykhailo Bezruchko and contributors, released under the MIT License. It isn’t affiliated with Snowhush.
+## License
 
 [MIT License](LICENSE). Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); its free service is for non-commercial use.

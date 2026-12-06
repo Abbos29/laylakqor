@@ -55,7 +55,6 @@
 "login" = "Start at Login";
 "updates" = "Check for Updates…";
 "about" = "About Laylakqor";
-"about.origin" = "Based on Snowhush 0.6.1 by Mykhailo Bezruchko";
 "about.source" = "Free and open source, MIT License";
 "about.weather" = "Weather data by Open-Meteo.com, CC BY 4.0";
 "quit" = "Quit";

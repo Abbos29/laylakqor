@@ -150,7 +150,6 @@ extension AppDelegate: NSMenuDelegate {
     private static func showAbout() {
         let lines = [
             (tr("about.source"), page.absoluteString),
-            (tr("about.origin"), "https://github.com/mbezruchko/Snowhush"),
             (tr("about.weather"), "https://open-meteo.com/"),
         ]
         let style = NSMutableParagraphStyle()

@@ -55,7 +55,6 @@
 "login" = "Запускать при входе в систему";
 "updates" = "Проверить обновления…";
 "about" = "О программе";
-"about.origin" = "На основе Snowhush 0.6.1, автор — Mykhailo Bezruchko";
 "about.source" = "Бесплатно, открытый код, лицензия MIT";
 "about.weather" = "Данные о погоде: Open-Meteo.com, CC BY 4.0";
 "quit" = "Выйти";
