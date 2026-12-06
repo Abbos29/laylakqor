@@ -49,24 +49,43 @@ struct PictureUniforms {
 }
 
 enum Pictures {
-    /// Size in points; drawn larger for the textures, which are mipmapped.
+    /// Size in points, the shape of its sprite; drawn larger for the textures, which are mipmapped.
     static func size(of picture: Picture) -> CGSize {
         switch picture {
-        case .snowmanBody: CGSize(width: 48, height: 70)
-        case .snowmanHead: CGSize(width: 30, height: 34)
+        case .snowmanBody: CGSize(width: 42, height: 55.8)
+        case .snowmanHead: CGSize(width: 27, height: 27.3)
         case .coal: CGSize(width: 5, height: 5)
-        case .twig: CGSize(width: 30, height: 10)
-        case .doppi: CGSize(width: 26, height: 12)
-        case .plowBody: CGSize(width: 92, height: 40)
-        case .plowWheel: CGSize(width: 14, height: 14)
-        case .beacon: CGSize(width: 14, height: 14)
+        case .twig: CGSize(width: 28, height: 3.9)
+        case .doppi: CGSize(width: 25, height: 14.6)
+        case .plowBody: CGSize(width: 92, height: 37)
+        case .plowWheel: CGSize(width: 12.5, height: 12.6)
+        case .beacon: CGSize(width: 8, height: 8.7)
         case .ridge: CGSize(width: 34, height: 24)
-        case .snowballCursor: CGSize(width: 28, height: 28)
+        case .snowballCursor: CGSize(width: 28, height: 28.5)
         }
     }
 
-    /// `picture` drawn `scale` pixels per point into premultiplied BGRA, its y running up.
-    static func draw(_ picture: Picture, scale: CGFloat) -> CGContext? {
+    /// The box the picture's own drawing is made in, when there is no sprite: it is stretched to `size(of:)`.
+    private static func drawnSize(of picture: Picture) -> CGSize {
+        switch picture {
+        case .snowmanBody: CGSize(width: 48, height: 70)
+        case .snowmanHead: CGSize(width: 30, height: 34)
+        case .twig: CGSize(width: 30, height: 10)
+        case .doppi: CGSize(width: 26, height: 12)
+        case .plowBody: CGSize(width: 92, height: 40)
+        case .plowWheel, .beacon: CGSize(width: 14, height: 14)
+        case .snowballCursor: CGSize(width: 28, height: 28)
+        case .coal, .ridge: size(of: picture)
+        }
+    }
+
+    /// Where finished sprites lie: a PNG named after a picture, as `snowmanBody.png`, is drawn in place of the picture's
+    /// own drawing. In the app, its Sprites folder.
+    static var spriteFolder = Bundle.main.resourceURL?.appendingPathComponent("Sprites", isDirectory: true)
+
+    /// `picture` drawn `scale` pixels per point into premultiplied BGRA, its y running up: from its sprite in `sprites`
+    /// if there is one, else from its drawing.
+    static func draw(_ picture: Picture, scale: CGFloat, sprites: URL? = spriteFolder) -> CGContext? {
         let size = size(of: picture)
         let width = Int(size.width * scale), height = Int(size.height * scale)
         guard let context = CGContext(
@@ -78,6 +97,12 @@ enum Pictures {
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
         defer { NSGraphicsContext.restoreGraphicsState() }
+        if let file = sprites?.appendingPathComponent("\(picture).png"), let sprite = NSImage(contentsOf: file) {
+            sprite.draw(in: NSRect(origin: .zero, size: size))
+            return context
+        }
+        let drawn = drawnSize(of: picture)
+        context.scaleBy(x: size.width / drawn.width, y: size.height / drawn.height)
         switch picture {
         case .snowmanBody: SnowmanArt.drawBody()
         case .snowmanHead: SnowmanArt.drawHead()

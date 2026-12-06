@@ -16,6 +16,7 @@ strip -S -x "$app/Contents/MacOS/Laylakqor"
 cp Resources/Info.plist "$app/Contents/"
 cp Resources/AppIcon.icns LICENSE "$app/Contents/Resources/"
 for strings in Resources/*.lproj(N); do cp -R "$strings" "$app/Contents/Resources/"; done
+if [[ -d Resources/Sprites ]]; then cp -R Resources/Sprites "$app/Contents/Resources/"; fi
 
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
