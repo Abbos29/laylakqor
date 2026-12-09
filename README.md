@@ -6,9 +6,9 @@
 
 <p align="center"><a href="README.uz.md">Oʻzbekcha</a> · <a href="README.ru.md">Русский</a> · <a href="README.md">English</a></p>
 
-<p align="center"><a href="https://github.com/Abbos29/laylakqor/releases/latest/download/Laylakqor.dmg"><b>Download for macOS</b></a><br><sub>macOS 14 or later · free and open source</sub></p>
+<p align="center"><a href="https://github.com/valievio/laylakqor/releases/latest/download/Laylakqor.dmg"><b>Download for macOS</b></a><br><sub>macOS 14 or later · free and open source</sub></p>
 
-<p align="center"><a href="https://abbos29.github.io/laylakqor/">abbos29.github.io/laylakqor</a></p>
+<p align="center"><a href="https://valievio.github.io/laylakqor/">valievio.github.io/laylakqor</a></p>
 
 ![Snow on the desktop under a New Year garland](docs/images/hero.jpg)
 

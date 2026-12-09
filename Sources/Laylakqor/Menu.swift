@@ -137,7 +137,7 @@ extension AppDelegate: NSMenuDelegate {
         return (whole > 0 ? "+\(whole)" : whole < 0 ? "−\(-whole)" : "0") + "°"
     }
 
-    private static let page = URL(string: "https://github.com/Abbos29/laylakqor")!
+    private static let page = URL(string: "https://github.com/valievio/laylakqor")!
 
     private static func openAtLogin(_ opens: Bool) {
         do {

@@ -38,9 +38,9 @@
     "step_1": "Download <code>Laylakqor.dmg</code>, open it and drag Laylakqor to Applications.",
     "step_2": "Open Laylakqor. macOS says it can’t check the app, because it isn’t signed with a paid Apple developer account. Click <b>Done</b>.",
     "step_3": "Open <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.",
-    "install_note": "This is needed once for each version you download. If you’d rather not, <a href=\"https://github.com/Abbos29/laylakqor#building\">build the app yourself</a>.",
+    "install_note": "This is needed once for each version you download. If you’d rather not, <a href=\"https://github.com/valievio/laylakqor#building\">build the app yourself</a>.",
     "privacy": "Laylakqor collects nothing and asks for no permissions. It goes online only if you turn on the weather or search for a city: it then sends the city’s coordinates or name to <a href=\"https://open-meteo.com/\">Open-Meteo</a>.",
-    "credits": "<a href=\"https://github.com/Abbos29/laylakqor/blob/main/LICENSE\">MIT License</a>. Weather data by <a href=\"https://open-meteo.com/\">Open-Meteo.com</a>, <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>.",
+    "credits": "<a href=\"https://github.com/valievio/laylakqor/blob/main/LICENSE\">MIT License</a>. Weather data by <a href=\"https://open-meteo.com/\">Open-Meteo.com</a>, <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>.",
     "origin": "Laylakqor grew out of <a href=\"https://github.com/mbezruchko/Snowhush/tree/v0.6.1\">Snowhush 0.6.1</a> by Mykhailo Bezruchko, MIT License.",
     "sounds": "Sounds"
   },
@@ -83,9 +83,9 @@
     "step_1": "Скачайте <code>Laylakqor.dmg</code>, откройте его и перетащите Laylakqor в «Программы».",
     "step_2": "Откройте Laylakqor. macOS сообщит, что не может проверить приложение: оно не подписано платным аккаунтом разработчика Apple. Нажмите <b>«Готово»</b>.",
     "step_3": "Откройте <b>«Системные настройки» → «Конфиденциальность и безопасность»</b>, прокрутите вниз и нажмите <b>«Все равно открыть»</b>.",
-    "install_note": "Это нужно сделать один раз для каждой скачанной версии. Если не хотите, <a href=\"https://github.com/Abbos29/laylakqor/blob/main/README.ru.md#сборка\">соберите приложение сами</a>.",
+    "install_note": "Это нужно сделать один раз для каждой скачанной версии. Если не хотите, <a href=\"https://github.com/valievio/laylakqor/blob/main/README.ru.md#сборка\">соберите приложение сами</a>.",
     "privacy": "Laylakqor ничего не собирает и не просит никаких разрешений. В интернет приложение выходит, только если вы включили погоду или ищете город: тогда оно отправляет координаты или название города в <a href=\"https://open-meteo.com/\">Open-Meteo</a>.",
-    "credits": "<a href=\"https://github.com/Abbos29/laylakqor/blob/main/LICENSE\">Лицензия MIT</a>. Данные о погоде: <a href=\"https://open-meteo.com/\">Open-Meteo.com</a>, <a href=\"https://creativecommons.org/licenses/by/4.0/deed.ru\">CC BY 4.0</a>.",
+    "credits": "<a href=\"https://github.com/valievio/laylakqor/blob/main/LICENSE\">Лицензия MIT</a>. Данные о погоде: <a href=\"https://open-meteo.com/\">Open-Meteo.com</a>, <a href=\"https://creativecommons.org/licenses/by/4.0/deed.ru\">CC BY 4.0</a>.",
     "origin": "Laylakqor вырос из <a href=\"https://github.com/mbezruchko/Snowhush/tree/v0.6.1\">Snowhush 0.6.1</a>, автор — Mykhailo Bezruchko, лицензия MIT.",
     "sounds": "Звуки"
   },
@@ -128,9 +128,9 @@
     "step_1": "<code>Laylakqor.dmg</code> faylini yuklab oling, oching va Laylakqor ilovasini Applications jildiga suring.",
     "step_2": "Laylakqor ilovasini oching. macOS ilovani tekshira olmasligini aytadi, chunki u Apple’ning pullik dasturchi hisobi bilan imzolanmagan. <b>Done</b> tugmasini bosing.",
     "step_3": "<b>System Settings → Privacy &amp; Security</b> boʻlimini oching, pastga tushing va <b>Open Anyway</b> tugmasini bosing.",
-    "install_note": "Buni yuklab olingan har bir versiya uchun bir marta qilish kerak. Istamasangiz, <a href=\"https://github.com/Abbos29/laylakqor/blob/main/README.uz.md#yigʻish\">ilovani oʻzingiz yigʻib oling</a>.",
+    "install_note": "Buni yuklab olingan har bir versiya uchun bir marta qilish kerak. Istamasangiz, <a href=\"https://github.com/valievio/laylakqor/blob/main/README.uz.md#yigʻish\">ilovani oʻzingiz yigʻib oling</a>.",
     "privacy": "Laylakqor hech qanday maʼlumot yigʻmaydi va hech qanday ruxsat soʻramaydi. Ilova internetga faqat ob-havo yoqilganda yoki shahar qidirilganda ulanadi: bunda <a href=\"https://open-meteo.com/\">Open-Meteo</a> xizmatiga shaharning koordinatalari yoki nomi yuboriladi.",
-    "credits": "<a href=\"https://github.com/Abbos29/laylakqor/blob/main/LICENSE\">MIT litsenziyasi</a>. Ob-havo maʼlumotlari: <a href=\"https://open-meteo.com/\">Open-Meteo.com</a>, <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>.",
+    "credits": "<a href=\"https://github.com/valievio/laylakqor/blob/main/LICENSE\">MIT litsenziyasi</a>. Ob-havo maʼlumotlari: <a href=\"https://open-meteo.com/\">Open-Meteo.com</a>, <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>.",
     "origin": "Laylakqor Mykhailo Bezruchkoning <a href=\"https://github.com/mbezruchko/Snowhush/tree/v0.6.1\">Snowhush 0.6.1</a> ilovasi asosida boshlangan, MIT litsenziyasi.",
     "sounds": "Tovushlar"
   }

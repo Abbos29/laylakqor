@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 DOCS = ROOT / "docs"
-URL = "https://abbos29.github.io/laylakqor/"
+URL = "https://valievio.github.io/laylakqor/"
 
 # The English page sends a first-time visitor whose browser speaks Russian or Uzbek to their page.
 REDIRECT = """<script>try{var l=localStorage.getItem("laylakqor-lang")||((navigator.languages||[])[0]||navigator.language||"").slice(0,2).toLowerCase();if(l==="ru"||l==="uz")location.replace(l+"/")}catch(e){}</script>"""
